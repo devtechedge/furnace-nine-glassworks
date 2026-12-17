@@ -145,14 +145,14 @@ export function Workbench() {
       {/* Legs */}
       {legXs.map((x) =>
         [B.minZ + 0.14, B.maxZ - 0.14].map((z) => (
-          <g key={`${x}-${z}`}>
+          <group key={`${x}-${z}`}>
             <mesh position={[x, 0.375, z]} material={timberDark} castShadow receiveShadow>
               <boxGeometry args={[0.17, 0.75, 0.17]} />
             </mesh>
             <mesh position={[x, 0.72, z]} material={darkIron}>
               <boxGeometry args={[0.19, 0.035, 0.19]} />
             </mesh>
-          </g>
+          </group>
         )),
       )}
       {/* Stretchers */}
