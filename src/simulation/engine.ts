@@ -420,6 +420,9 @@ export class CraftEngine {
       if (this.stage === "centre" && tool !== "marver") {
         return this.reject("Centre the gather on the marver first (hold Space).");
       }
+      if (this.stage === "reheat") {
+        return this.reject("Take the vessel back to the glory hole to reheat it.");
+      }
       if (!["blow", "shape", "finish", "centre"].includes(this.stage)) {
         return this.reject("Gather and centre first.");
       }
@@ -430,11 +433,28 @@ export class CraftEngine {
     return true;
   }
 
+  /** Quiet check used for held-pointer repeat passes so rejections never spam. */
+  private canToolNow(tool: ToolId): boolean {
+    if (this.busy || this.phase !== "gathered") return false;
+    if (this.workability < TOO_STIFF_WORKABILITY) return false;
+    if (this.mode === "guided") {
+      if (this.stage === "centre") return false;
+      if (!["blow", "shape", "finish"].includes(this.stage)) return false;
+      if (tool === "marver") return false;
+    }
+    return true;
+  }
+
   /** Apply one discrete shaping pass with the chosen tool at height u. */
-  applyTool(tool: ToolId, pointerU: number): boolean {
-    if (!this.allowTool(tool)) return false;
+  applyTool(tool: ToolId, pointerU: number, quiet = false): boolean {
+    if (quiet) {
+      if (!this.canToolNow(tool)) return false;
+    } else if (!this.allowTool(tool)) {
+      return false;
+    }
     const work = this.workability;
     if (work < TOO_STIFF_WORKABILITY) {
+      if (quiet) return false;
       return this.reject("Glass is too stiff to shape. Reheat at the glory hole.");
     }
     const outcome = applyToolPass({
@@ -649,7 +669,7 @@ export class CraftEngine {
         this.toolRepeatTimer -= dt;
         if (this.toolRepeatTimer <= 0) {
           this.toolRepeatTimer = SIM.toolRepeatSeconds;
-          this.applyTool(input.tool, input.pointerU);
+          this.applyTool(input.tool, input.pointerU, true);
         }
       } else {
         this.toolRepeatTimer = Math.min(this.toolRepeatTimer, 0.12);

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { FORM_BLUEPRINTS, cloneRadii, fillFraction, neckRatio } from "../geometry/vesselProfile";
 import { SIM } from "./constants";
 import { CraftEngine, type EngineEvent, type FrameInputs } from "./engine";
-import { workabilityFromTemp } from "./temperature";
 
 const DT = 1 / 30;
 const idle: FrameInputs = {
