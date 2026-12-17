@@ -60,9 +60,11 @@ export interface HotshopState {
   latestSpecimenId: string | null;
   toasts: Toast[];
   ready: boolean;
+  fps: number;
 
   syncFromEngine: () => void;
   flush: () => void;
+  setFps: (fps: number) => void;
   pushToast: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: number) => void;
 
@@ -80,6 +82,7 @@ export interface HotshopState {
   toggleMuted: () => void;
   setQuality: (q: QualityTier) => void;
   setCameraPreset: (preset: CameraPresetId) => void;
+  cycleCamera: () => void;
   resetCamera: () => void;
   inspect: (target: InspectTarget) => void;
   exitInspection: () => void;
@@ -219,8 +222,16 @@ export const useHotshop = create<HotshopState>((set, get) => {
     if (get().ready) return;
     const settings = loadSettings();
     if (settings.selectedTool && TOOL_IDS.includes(settings.selectedTool)) set({ selectedTool: settings.selectedTool });
-    if (settings.quality === "high" || settings.quality === "medium" || settings.quality === "low") {
-      set({ quality: settings.quality });
+    let forcedQuality: string | null;
+    try {
+      forcedQuality = new URLSearchParams(window.location.search).get("quality");
+    } catch {
+      forcedQuality = null;
+    }
+    if (forcedQuality !== "high" && forcedQuality !== "medium" && forcedQuality !== "low") {
+      if (settings.quality === "high" || settings.quality === "medium" || settings.quality === "low") {
+        set({ quality: settings.quality });
+      }
     }
     if (settings.muted) set({ muted: true });
     if (settings.mode === "free" || settings.mode === "guided") engine.setMode(settings.mode);
@@ -272,9 +283,13 @@ export const useHotshop = create<HotshopState>((set, get) => {
     latestSpecimenId: null,
     toasts: [],
     ready: false,
+    fps: 60,
 
     syncFromEngine: () => flush(),
     flush,
+    setFps: (fps) => {
+      if (Math.abs(fps - get().fps) >= 1) set({ fps });
+    },
 
     pushToast: (message, tone = "info") => {
       const id = ++toastSeq;
@@ -358,6 +373,11 @@ export const useHotshop = create<HotshopState>((set, get) => {
     },
     setCameraPreset: (preset) => {
       set({ cameraPreset: preset, inspectorTarget: null });
+    },
+    cycleCamera: () => {
+      const order: CameraPresetId[] = ["overview", "furnace", "bench", "lehr", "gallery"];
+      const idx = order.indexOf(get().cameraPreset);
+      set({ cameraPreset: order[(idx + 1) % order.length]!, inspectorTarget: null });
     },
     resetCamera: () => {
       set({ inspectorTarget: null, cameraNonce: get().cameraNonce + 1 });
