@@ -25,6 +25,17 @@ export default tseslint.config(
     },
   },
   {
+    // Three.js scene code is deliberately imperative: materials, geometries and
+    // particle buffers are mutated in place inside useFrame to avoid per-frame
+    // allocations and React re-renders. The compiler-oriented immutability rules
+    // do not apply to those mutation hot paths.
+    files: ["src/scene/**/*.{ts,tsx}", "src/effects/**/*.{ts,tsx}", "src/materials/**/*.ts", "src/audio/**/*.ts"],
+    rules: {
+      "react-hooks/immutability": "off",
+      "react-hooks/preserve-manual-memoization": "off",
+    },
+  },
+  {
     files: ["scripts/**/*.mjs", "e2e/**/*.ts", "playwright.config.ts"],
     languageOptions: { globals: { ...globals.node } },
   },

@@ -12,6 +12,9 @@ import {
 } from "../simulation/constants";
 import { CraftEngine, type CameraCue, type EngineEvent, type EngineSnapshot, type GameMode } from "../simulation/engine";
 import { clamp, clamp01 } from "../simulation/math";
+import { heldInput, pointerState } from "./pointer";
+
+export { heldInput };
 import {
   makeSpecimen,
   parseSpecimenImport,
@@ -33,13 +36,6 @@ export interface Toast {
 
 /** The single craft engine instance. 3D components read it directly in useFrame. */
 export const engine = new CraftEngine();
-
-/** Momentary held inputs. Kept outside React so holding a key never re-renders. */
-export const heldInput = {
-  blowing: false,
-  marvering: false,
-  pointerHeld: false,
-};
 
 interface PersistedSettings {
   muted?: boolean;
@@ -309,7 +305,11 @@ export const useHotshop = create<HotshopState>((set, get) => {
       set({ selectedTool: tool, inspectorTarget: null });
       saveSettings(get());
     },
-    setPointerU: (u) => set({ pointerU: clamp01(u) }),
+    setPointerU: (u) => {
+      const next = clamp01(u);
+      pointerState.u = next;
+      if (Math.abs(next - get().pointerU) > 0.004) set({ pointerU: next });
+    },
     setPressure: (p) => {
       engine.setTargetPressure(clamp01(p));
       set({ hud: engine.snapshot() });
@@ -384,21 +384,20 @@ export const useHotshop = create<HotshopState>((set, get) => {
       flush();
     },
     applySelectedTool: () => {
-      const { selectedTool, pointerU } = get();
-      if (selectedTool === "marver") {
-        engine.applyTool("marver", pointerU);
-      } else {
-        engine.applyTool(selectedTool, pointerU);
-      }
+      const { selectedTool } = get();
+      engine.applyTool(selectedTool, pointerState.u);
       flush();
     },
     applyToolAt: (tool, u) => {
-      engine.applyTool(tool, clamp01(u));
+      const next = clamp01(u);
+      pointerState.u = next;
+      engine.applyTool(tool, next);
       flush();
     },
     pressPrimary: () => {
       const { stage } = engine;
-      const { selectedTool, pointerU, hud } = get();
+      const { selectedTool, hud } = get();
+      const pointerU = pointerState.u;
       if (engine.mode === "guided") {
         switch (stage) {
           case "gather":

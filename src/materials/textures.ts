@@ -286,6 +286,53 @@ function paintSmokeSprite(): HTMLCanvasElement {
   return canvas;
 }
 
+export interface LabelOptions {
+  bg?: string;
+  fg?: string;
+  accent?: string;
+  width?: number;
+  height?: number;
+  font?: string;
+}
+
+/** Small engraved brass-style name plate texture (e.g. "FURNACE N°9"). */
+export function renderLabel(lines: string[], opts: LabelOptions = {}): HTMLCanvasElement {
+  const W = opts.width ?? 512;
+  const H = opts.height ?? 128;
+  const { canvas, g } = makeCanvas(W, H);
+  const bg = opts.bg ?? "#1a1410";
+  const fg = opts.fg ?? "#f0d9a8";
+  const accent = opts.accent ?? "#c98a3c";
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, bg);
+  grad.addColorStop(1, "#0c0907");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = accent;
+  g.lineWidth = 4;
+  g.strokeRect(6, 6, W - 12, H - 12);
+  g.fillStyle = fg;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const n = lines.length;
+  for (let i = 0; i < n; i++) {
+    const main = i === 0;
+    const size = main ? Math.floor(H * (n === 1 ? 0.5 : 0.36)) : Math.floor(H * 0.17);
+    g.font = `${main ? "700" : "600"} ${size}px ${opts.font ?? "Georgia, 'Times New Roman', serif"}`;
+    const y = main ? (n === 1 ? H * 0.52 : H * 0.4) : H * 0.74;
+    g.fillText(lines[i]!, W / 2, y, W - 44);
+  }
+  return canvas;
+}
+
+export function labelTexture(lines: string[], opts: LabelOptions = {}): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(renderLabel(lines, opts));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export interface TextureSet {
   brick: THREE.CanvasTexture;
   brickRough: THREE.CanvasTexture;
