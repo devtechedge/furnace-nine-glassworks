@@ -107,6 +107,11 @@ export function CameraRig() {
       }
     }
     controls.update();
+    // Keep panning inside the workshop so the camera can never get lost.
+    const t = controls.target;
+    t.x = THREE.MathUtils.clamp(t.x, -6.4, 6.6);
+    t.y = THREE.MathUtils.clamp(t.y, 0.35, 3.6);
+    t.z = THREE.MathUtils.clamp(t.z, -4.9, 4.2);
   });
 
   return (
@@ -115,13 +120,16 @@ export function CameraRig() {
       makeDefault
       enableDamping
       dampingFactor={0.085}
-      enablePan={false}
+      enablePan
+      screenSpacePanning
+      panSpeed={0.6}
       rotateSpeed={0.62}
       zoomSpeed={0.75}
       minDistance={2.4}
       maxDistance={15}
       minPolarAngle={0.28}
       maxPolarAngle={Math.PI * 0.497}
+      touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       onStart={() => {
         goal.current.active = false;
       }}

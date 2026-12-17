@@ -11,6 +11,7 @@ import { pointerState } from "../state/pointer";
 import { clamp, clamp01, easeInOutCubic } from "../simulation/math";
 import { hotGlowColor } from "../simulation/temperature";
 import { LAYOUT } from "./layout";
+import { ToolActor } from "./ToolActor";
 
 const SHAPE_TOOLS: readonly ToolId[] = ["block", "jacks", "shears", "paddle"];
 
@@ -186,6 +187,8 @@ export function VesselMesh() {
   };
 
   return (
+    <>
+    <ToolActor />
     <group ref={groupRef} position={[LAYOUT.pipe.restTipX, LAYOUT.pipe.y, LAYOUT.pipe.z]} rotation={[0, 0, Math.PI / 2]}>
       <group ref={spinRef}>
         <mesh
@@ -209,5 +212,6 @@ export function VesselMesh() {
       {/* Local +Y points down the vessel (toward -X on the pipe), so 0.42 lands mid-body. */}
       <pointLight ref={lightRef} position={[0.25, 0.42, 0]} intensity={0} distance={4.8} decay={2} />
     </group>
+    </>
   );
 }

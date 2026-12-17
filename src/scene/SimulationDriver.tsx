@@ -31,6 +31,8 @@ export function SimulationDriver() {
   const fpsFrames = useRef(0);
   const fpsTime = useRef(0);
   const fpsWarmup = useRef(0);
+  const fpsPublishTime = useRef(0);
+  const fpsPublishFrames = useRef(0);
   const downgrades = useRef(0);
   const pinned = useRef<boolean | null>(null);
   if (pinned.current === null) pinned.current = qualityIsPinned();
@@ -83,6 +85,16 @@ export function SimulationDriver() {
       if (hudTimer.current >= 0.1) {
         hudTimer.current = 0;
         st.syncFromEngine();
+      }
+
+      // Publish a smoothed frame rate for the readings panel (twice a second).
+      fpsPublishFrames.current += 1;
+      fpsPublishTime.current += dt;
+      if (fpsPublishTime.current >= 0.75) {
+        const measured = fpsPublishFrames.current / fpsPublishTime.current;
+        fpsPublishFrames.current = 0;
+        fpsPublishTime.current = 0;
+        useHotshop.getState().setFps(Math.round(measured));
       }
 
       // Frame rate watchdog with at most two downgrades and a warm-up window.
