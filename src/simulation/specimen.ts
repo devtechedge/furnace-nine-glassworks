@@ -6,7 +6,6 @@ import {
   TOOL_IDS,
   type ColourId,
   type FormId,
-  type ToolId,
 } from "./constants";
 import { clamp, clamp01, round } from "./math";
 import {
