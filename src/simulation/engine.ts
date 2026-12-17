@@ -62,6 +62,8 @@ export interface EngineSnapshot {
   workability: number;
   pressure: number;
   pressureKpa: number;
+  /** Blow pressure slider target, 0..1. */
+  targetPressure: number;
   rotation: number;
   form: FormId;
   colour: ColourId;
@@ -241,6 +243,7 @@ export class CraftEngine {
       workability: w,
       pressure: this.pressure,
       pressureKpa: this.pressure * SIM.pressureMaxKpa,
+      targetPressure: this.targetPressure,
       rotation: this.rotation,
       form: this.form,
       colour: this.colour,
