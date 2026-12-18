@@ -33,12 +33,21 @@ export function SimulationDriver() {
   const fpsWarmup = useRef(0);
   const fpsPublishTime = useRef(0);
   const fpsPublishFrames = useRef(0);
+  const lastNow = useRef<number | null>(null);
   const downgrades = useRef(0);
   const pinned = useRef<boolean | null>(null);
   if (pinned.current === null) pinned.current = qualityIsPinned();
 
   useFrame((_, delta) => {
-    const dt = Math.min(Math.max(delta, 0), 0.05);
+    // Simulation runs in stable slices of at most 50 ms. Slow frames catch up
+    // by stepping twice instead of letting the hotshop fall into slow motion.
+    const frameDt = Math.min(Math.max(delta, 0), 0.2);
+    const dt = Math.min(frameDt, 0.05);
+    // Wall-clock time for frame rate reporting and the quality watchdog (capped
+    // at one second so returning to a backgrounded tab does not cause a spike).
+    const now = performance.now();
+    const realDt = lastNow.current === null ? 0 : Math.min(Math.max((now - lastNow.current) / 1000, 0), 1);
+    lastNow.current = now;
     const st = useHotshop.getState();
     const paused = st.paused;
 
@@ -49,14 +58,20 @@ export function SimulationDriver() {
 
     if (!paused) {
       fxState.time += dt;
-      engine.update(dt, {
+      const inputs = {
         blowing: heldInput.blowing,
         marvering: heldInput.marvering,
         pointerHeld: heldInput.pointerHeld,
         tool: st.selectedTool,
         pointerU: pointerState.u,
         running: true,
-      });
+      };
+      let remaining = frameDt;
+      while (remaining > 1e-5) {
+        const step = Math.min(remaining, 0.05);
+        engine.update(step, inputs);
+        remaining -= step;
+      }
 
       // Smooth pipe slide toward the furnace or glory hole.
       const offset =
@@ -66,7 +81,7 @@ export function SimulationDriver() {
             ? LAYOUT.travel.reheatDx
             : 0;
       const targetTip = LAYOUT.pipe.restTipX + offset;
-      const tipK = 1 - Math.exp(-dt * 4.4);
+      const tipK = 1 - Math.exp(-frameDt * 4.4);
       sceneState.tipX += (targetTip - sceneState.tipX) * tipK;
 
       // Lehr door opens during transfer and stays up while annealing.
@@ -77,11 +92,11 @@ export function SimulationDriver() {
           : engine.phase === "annealing"
             ? 1
             : 0;
-      const doorK = 1 - Math.exp(-dt * 5.2);
+      const doorK = 1 - Math.exp(-frameDt * 5.2);
       sceneState.lehrDoor += (doorTarget - sceneState.lehrDoor) * doorK;
 
       // HUD snapshot at 10 Hz keeps React out of the frame loop.
-      hudTimer.current += dt;
+      hudTimer.current += frameDt;
       if (hudTimer.current >= 0.1) {
         hudTimer.current = 0;
         st.syncFromEngine();
@@ -89,7 +104,7 @@ export function SimulationDriver() {
 
       // Publish a smoothed frame rate for the readings panel (twice a second).
       fpsPublishFrames.current += 1;
-      fpsPublishTime.current += dt;
+      fpsPublishTime.current += realDt;
       if (fpsPublishTime.current >= 0.75) {
         const measured = fpsPublishFrames.current / fpsPublishTime.current;
         fpsPublishFrames.current = 0;
@@ -98,23 +113,25 @@ export function SimulationDriver() {
       }
 
       // Frame rate watchdog with at most two downgrades and a warm-up window.
-      if (pinned.current === false && downgrades.current < 2 && fpsWarmup.current > 4) {
-        fpsFrames.current += 1;
-        fpsTime.current += dt;
-        if (fpsTime.current >= 2.4) {
-          const fps = fpsFrames.current / fpsTime.current;
-          fpsFrames.current = 0;
-          fpsTime.current = 0;
-          const cur = useHotshop.getState().quality;
-          if (fps < 23 && cur !== "low") {
-            downgrades.current += 1;
-            const next = cur === "high" ? "medium" : "low";
-            useHotshop.setState({ quality: next });
-            useHotshop.getState().pushToast("Lowered graphics quality to keep the hotshop smooth.", "info");
+      if (pinned.current === false && downgrades.current < 2) {
+        if (fpsWarmup.current <= 4) {
+          fpsWarmup.current += realDt;
+        } else {
+          fpsFrames.current += 1;
+          fpsTime.current += realDt;
+          if (fpsTime.current >= 2.4) {
+            const fps = fpsFrames.current / fpsTime.current;
+            fpsFrames.current = 0;
+            fpsTime.current = 0;
+            const cur = useHotshop.getState().quality;
+            if (fps < 23 && cur !== "low") {
+              downgrades.current += 1;
+              const next = cur === "high" ? "medium" : "low";
+              useHotshop.setState({ quality: next });
+              useHotshop.getState().pushToast("Lowered graphics quality to keep the hotshop smooth.", "info");
+            }
           }
         }
-      } else if (pinned.current === false && fpsWarmup.current <= 4) {
-        fpsWarmup.current += dt;
       }
     }
 
