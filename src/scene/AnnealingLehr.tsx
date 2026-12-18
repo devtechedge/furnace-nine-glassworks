@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { buildArchDoor, buildArchRing, buildArchedSlab } from "../geometry/arch";
 import { fxState, sceneState } from "../effects/fxState";
 import { M } from "../materials/materials";
-import { labelTexture } from "../materials/textures";
+import { getTextures, labelTexture } from "../materials/textures";
 import { clamp01, lerp } from "../simulation/math";
 import { engine } from "../state/store";
 import { inspectHandlers } from "./interaction";
@@ -101,6 +101,39 @@ export function AnnealingLehr() {
   const brass = M.brass();
   const innerDark = M.brick(1.2, 0.8, "dark");
 
+  // The gallery camera looks across the lehr roof, so the roof gets its own
+  // top cap with brickwork scaled to the slab instead of a stretched box UV.
+  const roofCap = useMemo(() => {
+    const tex = getTextures();
+    const L2 = LAYOUT.lehr;
+    const rx = (L2.maxX - L2.minX) / 0.62;
+    const rz = (L2.maxZ - L2.minZ) / 0.62;
+    const map = tex.brick.clone();
+    map.repeat.set(rx, rz);
+    map.needsUpdate = true;
+    const rough = tex.brickRough.clone();
+    rough.repeat.set(rx, rz);
+    rough.needsUpdate = true;
+    const mat = new THREE.MeshStandardMaterial({
+      map,
+      roughnessMap: rough,
+      bumpMap: map,
+      bumpScale: 1.1,
+      roughness: 0.96,
+      metalness: 0.02,
+      color: new THREE.Color(0x6f6057),
+    });
+    return { mat, rx, rz };
+  }, []);
+  useEffect(
+    () => () => {
+      roofCap.mat.map?.dispose();
+      roofCap.mat.roughnessMap?.dispose();
+      roofCap.mat.dispose();
+    },
+    [roofCap],
+  );
+
   // Geometry of the hollow shell behind the front slab.
   const backFaceZ = L.minZ + 0.52; // interior cavity back wall (front face)
   const shellZ0 = L.minZ;
@@ -155,6 +188,10 @@ export function AnnealingLehr() {
         {/* Roof slab */}
         <mesh position={[shellMidX, L.height - 0.16, shellMidZ - 0.16]} material={brickDark} castShadow receiveShadow>
           <boxGeometry args={[shellW + 0.02, 0.34, shellDepth - 0.32]} />
+        </mesh>
+        {/* Properly scaled brickwork cap across the whole roof */}
+        <mesh position={[shellMidX, L.height + 0.012, (L.minZ + L.maxZ) / 2]} material={roofCap.mat} receiveShadow>
+          <boxGeometry args={[L.maxX - L.minX + 0.04, 0.024, L.maxZ - L.minZ + 0.02]} />
         </mesh>
         {/* Lower body blocks beside/under the cavity: left, right, sill */}
         <mesh position={[(L.minX + cavityMinX) / 2, L.height / 2, shellMidZ]} material={brickDark} receiveShadow>

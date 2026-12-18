@@ -107,10 +107,14 @@ export interface CameraPose {
 /** Camera poses for the presets. Mobile pulls back and lifts the target. */
 export const CAMERA_POSES: Record<CameraPresetKey, CameraPose> = {
   overview: { position: [0.9, 2.75, 9.4], target: [-0.35, 1.62, -1.1] },
-  furnace: { position: [-1.25, 1.72, 2.55], target: [-5.1, 1.42, 0.95] },
+  // Low front-right diagonal that slips past the left side of the glory hole
+  // block and looks into the furnace mouth where the gather actually happens.
+  furnace: { position: [1.0, 1.95, -0.6], target: [-5.4, 1.4, 1.05] },
   bench: { position: [1.15, 1.86, 4.35], target: [-0.62, 1.42, 1.0] },
   lehr: { position: [1.75, 2.1, 3.55], target: [4.45, 1.32, -0.95] },
-  gallery: { position: [1.95, 2.2, 0.35], target: [5.15, 1.92, -5.0] },
+  // The shelf hangs on the back wall behind the annealing lehr, so the gallery
+  // view slips into the aisle between kiln and shelf for a level, clear look.
+  gallery: { position: [4.72, 2.46, -1.5], target: [5.15, 1.96, -4.98] },
 };
 
 export const CAMERA_LABELS: Record<CameraPresetKey, string> = {
