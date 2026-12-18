@@ -206,21 +206,33 @@ export function getGuidance(hud: EngineSnapshot, selectedTool: ToolId): Guidance
         };
       }
       case "annealing":
+        if (hud.activityKind === "transfer") {
+          return {
+            ...base,
+            stepTitle: "Transfer",
+            instruction: "The vessel is sliding off the blowpipe into the lehr.",
+            actionLabel: "Transferring...",
+            hold: false,
+            busy: true,
+            progress: { label: "Transfer", value: hud.activityProgress, text: pct(hud.activityProgress) },
+            warn:
+              hud.annealEntryTemp > 0 && hud.annealEntryTemp < SIM.annealMinTemp
+                ? "The vessel entered cool. A warmer transfer anneals more cleanly."
+                : null,
+          };
+        }
         return {
           ...base,
-          stepTitle: hud.activityKind === "transfer" ? "Transfer" : "Annealing",
-          instruction: hud.activityKind === "transfer"
-            ? "The vessel is sliding off the pipe into the lehr."
-            : "The lehr is cooling the vessel slowly. Stress leaves the glass as it anneals.",
+          stepTitle: "Annealing",
+          instruction: "The lehr is cooling the vessel slowly. Stress leaves the glass as it anneals.",
           actionLabel: hud.annealFast ? "Switch to 1x speed" : "Anneal at 4x speed",
           hold: false,
-          progress:
-            hud.activityKind === "transfer"
-              ? { label: "Transfer", value: hud.activityProgress, text: pct(hud.activityProgress) }
-              : { label: "Annealing", value: hud.annealProgress, text: `${pct(hud.annealProgress)}${hud.annealFast ? " · 4x" : ""}` },
-          warn: hud.activityKind === "transfer" && hud.annealEntryTemp > 0 && hud.annealEntryTemp < SIM.annealMinTemp
-            ? "The vessel entered cool. A warmer transfer anneals more cleanly."
-            : null,
+          progress: {
+            label: "Annealing",
+            value: hud.annealProgress,
+            text: `${pct(hud.annealProgress)}${hud.annealFast ? " · 4x" : ""}`,
+          },
+          warn: null,
         };
       default:
         return {
@@ -402,6 +414,7 @@ export function formatTime(seconds: number): string {
 export function formatDate(iso: string): string {
   try {
     const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   } catch {
     return "";

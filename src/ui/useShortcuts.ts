@@ -2,13 +2,7 @@ import { useEffect } from "react";
 import { audio } from "../audio/audio";
 import { TOOL_IDS } from "../simulation/constants";
 import { engine, useHotshop } from "../state/store";
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el || typeof el.tagName !== "string") return false;
-  const tag = el.tagName.toUpperCase();
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable === true;
-}
+import { isShortcutBlocked, toolIndexFromCode } from "./keymap";
 
 /**
  * Global keyboard shortcuts. Every handler ignores events from text fields and
@@ -19,8 +13,7 @@ export function useShortcuts(): void {
     const onKeyDown = (e: KeyboardEvent) => {
       // Any key press is a user gesture: unlock audio before handling logic.
       audio.unlock();
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTypingTarget(e.target)) return;
+      if (isShortcutBlocked(e)) return;
 
       const st = useHotshop.getState();
       const modalOpen = st.helpOpen || st.galleryOpen;
@@ -75,11 +68,8 @@ export function useShortcuts(): void {
           break;
         }
         default: {
-          if (e.code.startsWith("Digit")) {
-            const n = Number(e.code.slice(5));
-            const tool = TOOL_IDS[n - 1];
-            if (tool) st.setSelectedTool(tool);
-          }
+          const index = toolIndexFromCode(e.code, TOOL_IDS.length);
+          if (index > 0) st.setSelectedTool(TOOL_IDS[index - 1]!);
         }
       }
     };
