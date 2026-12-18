@@ -38,7 +38,7 @@ export function MobileHud() {
   const statuses = stageStatusList(hud.stage, hud.phase);
   const stepIndex = STAGE_STEPS.find((s) => s.id === hud.stage)?.index ?? 1;
   const latest = latestId ? specimens.find((s) => s.id === latestId) ?? specimens[0] : specimens[0];
-  const showReveal = hud.stage === "reveal" && hud.phase === "finished" && Boolean(latest);
+  const showReveal = hud.phase === "finished" && Boolean(latest);
   const wasReveal = useRef(false);
 
   // When a guided piece finishes, open the sheet on the reveal so the visitor

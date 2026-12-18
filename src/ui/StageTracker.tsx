@@ -75,7 +75,8 @@ export function StageTracker() {
   const guided = hud.mode === "guided";
   const statuses = stageStatusList(hud.stage, hud.phase);
   const latest = latestId ? specimens.find((s) => s.id === latestId) ?? specimens[0] : specimens[0];
-  const showReveal = hud.stage === "reveal" && hud.phase === "finished" && latest;
+  // Guided pieces finish at the reveal stage; the free bench can finish a vessel too.
+  const showReveal = hud.phase === "finished" && latest;
 
   return (
     <div className="stack">
