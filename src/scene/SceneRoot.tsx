@@ -31,7 +31,7 @@ export function SceneRoot({ quality }: { quality: QualityTier }) {
       <VesselMesh />
       <AnnealingLehr />
       <SpecimenShelf />
-      <Clutter />
+      <Clutter quality={quality} />
 
       <HazeCards />
       <DustMotes count={quality === "low" ? 54 : 120} />

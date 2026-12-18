@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { createRng } from "../simulation/math";
 import { M } from "../materials/materials";
+import type { QualityTier } from "../state/store";
 
 /** Oak barrel with iron hoops. */
 function Barrel({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
@@ -152,10 +153,16 @@ function Moulds({ position }: { position: [number, number, number] }) {
   );
 }
 
-/** Assorted workshop clutter that frames the working area. */
-export function Clutter() {
+/**
+ * Assorted workshop clutter that frames the working area. The low quality
+ * tier keeps only the pieces closest to the bench so software rasterisers
+ * spend their draw calls on the furnace and glass instead.
+ */
+export function Clutter({ quality = "high" }: { quality?: QualityTier }) {
+  const light = quality === "low";
   const dark = M.darkIron();
   const splinters = useMemo(() => {
+    if (light) return [];
     const rng = createRng(3030);
     return Array.from({ length: 10 }, () => ({
       x: -6.4 + rng() * 12.6,
@@ -163,55 +170,63 @@ export function Clutter() {
       r: rng() * Math.PI,
       l: 0.12 + rng() * 0.24,
     }));
-  }, []);
+  }, [light]);
   return (
     <group>
-      {/* Left rear: barrels by the wall */}
-      <Barrel position={[-6.7, 0, 3.85]} scale={1.05} />
-      <Barrel position={[-6.0, 0, 4.35]} scale={0.92} />
-      <Barrel position={[-6.55, 0.92, 3.95]} scale={0.82} />
+      {!light && (
+        <>
+          {/* Left rear: barrels by the wall */}
+          <Barrel position={[-6.7, 0, 3.85]} scale={1.05} />
+          <Barrel position={[-6.0, 0, 4.35]} scale={0.92} />
+          <Barrel position={[-6.55, 0.92, 3.95]} scale={0.82} />
 
-      {/* Right rear: crates near the gallery corner */}
-      <Crate position={[6.55, 0, 3.55]} rotation={[0, -0.2, 0]} size={[0.86, 0.62, 0.68]} />
-      <Crate position={[6.6, 0.62, 3.5]} rotation={[0, 0.14, 0]} size={[0.62, 0.44, 0.56]} />
-      <Crate position={[6.3, 0, 2.62]} rotation={[0, 0.5, 0]} size={[0.58, 0.44, 0.5]} />
-      <Crate position={[6.6, 0.9, -3.9]} rotation={[0, -0.1, 0]} size={[0.6, 0.4, 0.5]} />
+          {/* Right rear: crates near the gallery corner */}
+          <Crate position={[6.55, 0, 3.55]} rotation={[0, -0.2, 0]} size={[0.86, 0.62, 0.68]} />
+          <Crate position={[6.6, 0.62, 3.5]} rotation={[0, 0.14, 0]} size={[0.62, 0.44, 0.56]} />
+          <Crate position={[6.3, 0, 2.62]} rotation={[0, 0.5, 0]} size={[0.58, 0.44, 0.5]} />
+          <Crate position={[6.6, 0.9, -3.9]} rotation={[0, -0.1, 0]} size={[0.6, 0.4, 0.5]} />
+
+          {/* Step ladder leaning near the glory hole */}
+          <Ladder position={[-2.2, 0, -2.4]} rotation={[0, 0.5, 0]} />
+
+          {/* Rope coil */}
+          <RopeCoil position={[2.95, 0, 2.85]} />
+        </>
+      )}
 
       {/* Stool beside the bench */}
       <Stool position={[0.25, 0, 2.55]} rotation={0.5} />
-      <Stool position={[-1.25, 0, 2.25]} rotation={-0.4} />
-
-      {/* Step ladder leaning near the glory hole */}
-      <Ladder position={[-2.2, 0, -2.4]} rotation={[0, 0.5, 0]} />
-
-      {/* Rope coil */}
-      <RopeCoil position={[2.95, 0, 2.85]} />
+      {!light && <Stool position={[-1.25, 0, 2.25]} rotation={-0.4} />}
 
       {/* Glassmaker moulds by the bench's right end */}
       <Moulds position={[2.55, 0, 1.98]} />
 
       {/* Spare blowpipes leaning against the right wall */}
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[6.95, 1.25, -1.7 + i * 0.16]} rotation={[0.12 * (i - 1), 0, 0.14]} material={M.steel(2)} castShadow>
+      {(light ? [0, 1] : [0, 1, 2]).map((i) => (
+        <mesh key={i} position={[6.95, 1.25, -1.7 + i * 0.16]} rotation={[0.12 * (i - 1), 0, 0.14]} material={M.steel(2)} castShadow={!light}>
           <cylinderGeometry args={[0.03, 0.035, 2.9, 12]} />
         </mesh>
       ))}
 
-      {/* Wooden planks stack */}
-      <group position={[-4.6, 0, 3.3]} rotation={[0, -0.15, 0]}>
-        {[0, 1, 2, 3].map((i) => (
-          <mesh key={i} position={[(i % 2) * 0.04, 0.05 + i * 0.065, 0]} rotation={[0, (i - 1.5) * 0.05, 0]} material={M.timber(1, 2, "dark")} castShadow>
-            <boxGeometry args={[2.2, 0.058, 0.28]} />
-          </mesh>
-        ))}
-      </group>
+      {!light && (
+        <>
+          {/* Wooden planks stack */}
+          <group position={[-4.6, 0, 3.3]} rotation={[0, -0.15, 0]}>
+            {[0, 1, 2, 3].map((i) => (
+              <mesh key={i} position={[(i % 2) * 0.04, 0.05 + i * 0.065, 0]} rotation={[0, (i - 1.5) * 0.05, 0]} material={M.timber(1, 2, "dark")} castShadow>
+                <boxGeometry args={[2.2, 0.058, 0.28]} />
+              </mesh>
+            ))}
+          </group>
 
-      {/* Floor splinters / cullet chips */}
-      {splinters.map((s, i) => (
-        <mesh key={i} position={[s.x, 0.012, s.z]} rotation={[0, s.r, 0]} material={dark}>
-          <boxGeometry args={[s.l, 0.014, 0.03]} />
-        </mesh>
-      ))}
+          {/* Floor splinters / cullet chips */}
+          {splinters.map((s, i) => (
+            <mesh key={i} position={[s.x, 0.012, s.z]} rotation={[0, s.r, 0]} material={dark}>
+              <boxGeometry args={[s.l, 0.014, 0.03]} />
+            </mesh>
+          ))}
+        </>
+      )}
     </group>
   );
 }
