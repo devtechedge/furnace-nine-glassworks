@@ -18,6 +18,7 @@ import { useShortcuts } from "./useShortcuts";
 export function Hud() {
   const mobile = useIsMobile();
   const paused = useHotshop((s) => s.paused);
+  const inspectorOpen = useHotshop((s) => s.inspectorTarget !== null);
   useShortcuts();
 
   return (
@@ -33,9 +34,11 @@ export function Hud() {
         <MobileHud />
       ) : (
         <>
-          <aside className="hud-left" aria-label="Shift guidance">
-            <StageTracker />
-          </aside>
+          {!inspectorOpen && (
+            <aside className="hud-left" aria-label="Shift guidance">
+              <StageTracker />
+            </aside>
+          )}
 
           <aside className="hud-right" aria-label="Tools, controls and readings">
             <section className="card tool-card" aria-label="Tools">

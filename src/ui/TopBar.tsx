@@ -69,25 +69,29 @@ export function TopBar() {
           type="button"
           className={`mode-btn ${mode === "guided" ? "is-active" : ""}`}
           aria-pressed={mode === "guided"}
+          aria-label="Guided shift"
           data-testid="mode-guided"
           onClick={() => {
             audio.unlock();
             setMode("guided");
           }}
         >
-          Guided shift
+          <span className="mode-long">Guided shift</span>
+          <span className="mode-short">Guided</span>
         </button>
         <button
           type="button"
           className={`mode-btn ${mode === "free" ? "is-active" : ""}`}
           aria-pressed={mode === "free"}
+          aria-label="Free bench"
           data-testid="mode-free"
           onClick={() => {
             audio.unlock();
             setMode("free");
           }}
         >
-          Free bench
+          <span className="mode-long">Free bench</span>
+          <span className="mode-short">Free</span>
         </button>
       </div>
 

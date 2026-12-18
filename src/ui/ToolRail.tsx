@@ -30,7 +30,7 @@ export function ToolRail({ variant = "rail" }: { variant?: "rail" | "grid" }) {
             onClick={() => pick(tool.id)}
           >
             <span className="tool-icon" aria-hidden="true">
-              <Icon name={TOOL_ICONS[tool.id]} size={20} />
+              <Icon name={TOOL_ICONS[tool.id]} size={variant === "rail" ? 17 : 20} />
             </span>
             <span className="tool-text">
               <span className="tool-name">{tool.name}</span>
