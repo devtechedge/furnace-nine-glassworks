@@ -16,3 +16,5 @@ blob-report
 screenshots/raw
 artifacts
 /BRIEF.md
+.vercel
+.env*
