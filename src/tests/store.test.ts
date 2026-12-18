@@ -282,6 +282,40 @@ describe("store: controls and persistence", () => {
     vi.advanceTimersByTime(4300);
     expect(useHotshop.getState().toasts).toHaveLength(0);
   });
+
+  it("runs the free-mode primary action through gather, blow, anneal and reset", () => {
+    useHotshop.getState().setMode("free");
+    expect(useHotshop.getState().hud.mode).toBe("free");
+
+    // Empty bench: the primary action starts a gather.
+    useHotshop.getState().pressPrimary();
+    expect(engine.activityKind).toBe("gather");
+    expect(useHotshop.getState().hud.activityKind).toBe("gather");
+
+    // Let the gather finish on the pipe, then the primary action holds the blow.
+    for (let i = 0; i < 60; i++) engine.update(0.05, { blowing: false, marvering: false, pointerHeld: false, tool: "block", pointerU: 0.5, running: true });
+    useHotshop.getState().flush();
+    expect(useHotshop.getState().hud.phase).toBe("gathered");
+    useHotshop.getState().pressPrimary();
+    expect(heldInput.blowing).toBe(true);
+    useHotshop.getState().releasePrimary();
+    expect(heldInput.blowing).toBe(false);
+
+    // Annealing: the primary action toggles the lehr speed instead of blowing.
+    engine.phase = "annealing";
+    engine.annealFast = false;
+    useHotshop.getState().pressPrimary();
+    expect(engine.annealFast).toBe(true);
+    expect(useHotshop.getState().hud.annealFast).toBe(true);
+
+    // Finished: the primary action clears the pipe for the next piece.
+    engine.phase = "finished";
+    useHotshop.getState().pressPrimary();
+    expect(engine.phase).toBe("empty");
+    expect(useHotshop.getState().hud.phase).toBe("empty");
+    // The successful reset also brings the bench camera back.
+    expect(useHotshop.getState().cameraPreset).toBe("bench");
+  });
 });
 
 describe("store: specimen archive", () => {

@@ -468,6 +468,8 @@ export const useHotshop = create<HotshopState>((set, get) => {
         // Free mode: holding Space always blows when glass is on the pipe.
         if (engine.phase === "gathered" && !engine.busy) heldInput.blowing = true;
         else if (engine.phase === "empty" && !engine.busy) engine.startGather();
+        else if (engine.phase === "annealing" && !engine.busy) engine.setAnnealFast(!engine.annealFast);
+        else if (engine.phase === "finished" && !engine.busy) engine.resetPiece();
       }
       flush();
     },
