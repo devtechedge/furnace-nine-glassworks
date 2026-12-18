@@ -54,6 +54,8 @@ export interface HotshopState {
   cameraPreset: CameraPresetId;
   cameraNonce: number;
   inspectorTarget: InspectTarget | null;
+  /** Specimen the gallery / shelf camera settles on after a reveal or click. */
+  shelfFocusId: string | null;
   galleryOpen: boolean;
   helpOpen: boolean;
   specimens: Specimen[];
@@ -84,8 +86,9 @@ export interface HotshopState {
   setCameraPreset: (preset: CameraPresetId) => void;
   cycleCamera: () => void;
   resetCamera: () => void;
-  inspect: (target: InspectTarget) => void;
+  inspect: (target: InspectTarget, focusId?: string | null) => void;
   exitInspection: () => void;
+  focusOnShelf: (id: string) => void;
   setGalleryOpen: (open: boolean) => void;
   setHelpOpen: (open: boolean) => void;
 
@@ -175,7 +178,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
         get().pushToast(event.message, event.tone);
         break;
       case "camera":
-        set({ cameraPreset: event.preset, inspectorTarget: null });
+        set({ cameraPreset: event.preset, inspectorTarget: null, shelfFocusId: null });
         break;
       case "annealComplete":
         collected.push(event.specimen);
@@ -209,6 +212,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
             latestSpecimenId: fresh[fresh.length - 1]!.id,
             cameraPreset: "gallery",
             inspectorTarget: null,
+            shelfFocusId: fresh[fresh.length - 1]!.id,
           });
         }
       }
@@ -277,6 +281,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
     cameraPreset: "overview",
     cameraNonce: 0,
     inspectorTarget: null,
+    shelfFocusId: null,
     galleryOpen: false,
     helpOpen: false,
     specimens: [],
@@ -372,18 +377,27 @@ export const useHotshop = create<HotshopState>((set, get) => {
       get().pushToast(`Graphics quality: ${q}.`, "info");
     },
     setCameraPreset: (preset) => {
-      set({ cameraPreset: preset, inspectorTarget: null });
+      set({ cameraPreset: preset, inspectorTarget: null, shelfFocusId: null });
     },
     cycleCamera: () => {
       const order: CameraPresetId[] = ["overview", "furnace", "bench", "lehr", "gallery"];
       const idx = order.indexOf(get().cameraPreset);
-      set({ cameraPreset: order[(idx + 1) % order.length]!, inspectorTarget: null });
+      set({ cameraPreset: order[(idx + 1) % order.length]!, inspectorTarget: null, shelfFocusId: null });
     },
     resetCamera: () => {
-      set({ inspectorTarget: null, cameraNonce: get().cameraNonce + 1 });
+      set({ inspectorTarget: null, shelfFocusId: null, cameraNonce: get().cameraNonce + 1 });
     },
-    inspect: (target) => set({ inspectorTarget: target, galleryOpen: false }),
+    inspect: (target, focusId = null) =>
+      set({ inspectorTarget: target, galleryOpen: false, shelfFocusId: target === "shelf" ? focusId : null }),
     exitInspection: () => set({ inspectorTarget: null }),
+    focusOnShelf: (id) =>
+      set({
+        cameraPreset: "gallery",
+        inspectorTarget: null,
+        shelfFocusId: id,
+        latestSpecimenId: id,
+        galleryOpen: false,
+      }),
     setGalleryOpen: (open) => set({ galleryOpen: open, helpOpen: open ? false : get().helpOpen }),
     setHelpOpen: (open) => set({ helpOpen: open, galleryOpen: open ? false : get().galleryOpen }),
 
@@ -488,6 +502,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
         latestSpecimenId: res.specimens[res.specimens.length - 1]!.id,
         cameraPreset: "gallery",
         inspectorTarget: null,
+        shelfFocusId: null,
       });
       get().pushToast(
         fresh.length === 1 ? `Restored ${fresh[0]!.name} to the shelf.` : `Restored ${fresh.length} specimens to the shelf.`,
@@ -509,9 +524,14 @@ export const useHotshop = create<HotshopState>((set, get) => {
     removeSpecimen: (id) => {
       const specimens = get().specimens.filter((s) => s.id !== id);
       saveSpecimens(specimens);
-      set({ specimens, latestSpecimenId: get().latestSpecimenId === id ? (specimens[0]?.id ?? null) : get().latestSpecimenId });
+      set({
+        specimens,
+        latestSpecimenId: get().latestSpecimenId === id ? (specimens[0]?.id ?? null) : get().latestSpecimenId,
+        shelfFocusId: get().shelfFocusId === id ? null : get().shelfFocusId,
+      });
     },
-    showLatestOnShelf: () => set({ cameraPreset: "gallery", inspectorTarget: null }),
+    showLatestOnShelf: () =>
+      set({ cameraPreset: "gallery", inspectorTarget: null, shelfFocusId: get().latestSpecimenId }),
   };
 });
 

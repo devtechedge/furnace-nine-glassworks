@@ -22,7 +22,7 @@ export function GalleryDrawer() {
   const setGalleryOpen = useHotshop((s) => s.setGalleryOpen);
   const importSpecimens = useHotshop((s) => s.importSpecimens);
   const removeSpecimen = useHotshop((s) => s.removeSpecimen);
-  const setCameraPreset = useHotshop((s) => s.setCameraPreset);
+  const focusOnShelf = useHotshop((s) => s.focusOnShelf);
   const pushToast = useHotshop((s) => s.pushToast);
 
   const fileRef = useRef<HTMLInputElement>(null);
@@ -56,9 +56,7 @@ export function GalleryDrawer() {
   };
 
   const viewOnShelf = (specimen: Specimen) => {
-    setCameraPreset("gallery");
-    setGalleryOpen(false);
-    useHotshop.setState({ latestSpecimenId: specimen.id });
+    focusOnShelf(specimen.id);
   };
 
   const exportAll = () => {

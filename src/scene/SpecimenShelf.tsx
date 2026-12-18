@@ -48,7 +48,7 @@ function SpecimenPiece({
   useEffect(() => () => glowMat.dispose(), [glowMat]);
 
   const slotPos = shelfSlot(slot);
-  const handlers = useMemo(() => inspectHandlers("shelf"), []);
+  const handlers = useMemo(() => inspectHandlers("shelf", specimen.id), [specimen.id]);
   const width = (LAYOUT.shelf.maxX - LAYOUT.shelf.minX) / LAYOUT.shelf.columns;
 
   return (
@@ -93,6 +93,14 @@ export function SpecimenShelf() {
   const woodWarm = M.timber(3, 1, "bench");
   const brass = M.brass();
   const iron = M.darkIron();
+
+  // Little warm lamp bulbs along the crown, plus two soft practicals in front
+  // of the shelf so finished glass catches highlights instead of sitting dark.
+  const bulbs = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd9a2"), toneMapped: false }),
+    [],
+  );
+  useEffect(() => () => bulbs.dispose(), [bulbs]);
 
   const width = S.maxX - S.minX;
   const cx = (S.minX + S.maxX) / 2;
@@ -150,11 +158,13 @@ export function SpecimenShelf() {
         {Array.from({ length: 6 }, (_, i) => {
           const x = S.minX + ((i + 0.5) * width) / S.columns;
           return (
-            <mesh key={i} position={[x, S.maxY + 0.105, S.z - 0.01]} material={brass}>
-              <sphereGeometry args={[0.03, 10, 8]} />
+            <mesh key={i} position={[x, S.maxY + 0.105, S.z - 0.01]} material={bulbs}>
+              <sphereGeometry args={[0.034, 10, 8]} />
             </mesh>
           );
         })}
+        <pointLight position={[S.minX + width * 0.27, S.maxY + 0.02, S.z + 0.42]} color="#ffcf96" intensity={7} distance={3.1} decay={2} />
+        <pointLight position={[S.minX + width * 0.73, S.maxY + 0.02, S.z + 0.42]} color="#ffcf96" intensity={7} distance={3.1} decay={2} />
       </group>
 
       {/* Specimens */}

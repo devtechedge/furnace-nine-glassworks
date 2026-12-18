@@ -5,12 +5,12 @@ import { useHotshop, type InspectTarget } from "../state/store";
  * Pointer handlers that let an object open its inspection card. Clicking after
  * an orbit drag is ignored so rotating the camera never triggers inspection.
  */
-export function inspectHandlers(target: InspectTarget) {
+export function inspectHandlers(target: InspectTarget, focusId?: string) {
   return {
     onClick: (e: ThreeEvent<MouseEvent>) => {
       if (e.delta > 6) return;
       e.stopPropagation();
-      useHotshop.getState().inspect(target);
+      useHotshop.getState().inspect(target, focusId ?? null);
     },
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
