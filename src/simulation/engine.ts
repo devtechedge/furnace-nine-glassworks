@@ -579,6 +579,9 @@ export class CraftEngine {
       this.marverQualityAccum = 0;
       this.marverQualityWeight = 0;
       this.marverStrokeTimer = 0;
+      // Bring the camera back from the furnace mouth to the shaping bench so
+      // the fresh gather and the marver are both in view.
+      this.emit({ type: "camera", preset: "bench" });
       if (this.mode === "guided") {
         this.setStage("centre", "Gather collected at 1180 °C. Work it on the marver to centre.");
       } else {
