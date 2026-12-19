@@ -51,8 +51,10 @@ main.tsx -> App.tsx
 | `src/scene/` | R3F components for every object, the workshop layout, camera poses, quality detection and the frame driver. |
 | `src/state/store.ts` | Zustand store bridging UI intent to the singleton engine, persistence and toasts. |
 | `src/state/pointer.ts` | Mutable pointer aim and held input flags read inside the frame loop. |
-| `src/ui/` | HUD panels, stage tracker, tool rail, readings, reveal card, inspector, gallery drawer, help, toasts, keymaps. |
-| `src/tests/` | Unit tests for camera poses, guidance copy, shortcut guards and store actions. |
+| `src/ui/` | HUD panels, stage tracker, tool rail, readings, reveal card, inspector, gallery drawer, help, toasts, keymaps, theme helpers and toggle. |
+| `public/theme-boot.js` | Blocking classic script that applies the stored theme before first paint. |
+| `public/robots.txt`, `public/social-preview.png` | Static crawler policy and open-graph preview mirror copied into `dist/`. |
+| `src/tests/` | Unit tests for camera poses, guidance copy, shortcut guards, store actions and theme helpers. |
 
 Pure simulation and geometry tests sit beside their modules under
 `src/simulation/` and `src/geometry/`.
@@ -216,12 +218,15 @@ and reflections.
 ## Interface architecture
 
 - **Desktop:** a compact top bar (brand, guided/free switch, gallery badge,
-  sound, pause, reset, help), a left stage/guidance column, a right tool rail,
-  craft controls and live readings, a bottom camera dock, the primary action,
-  the reveal card and contextual inspector panels.
-- **Phone:** a compact top bar, stage strip, scrollable camera chips and a
-  bottom sheet with four tabs: Stage, Tools, Controls and Readings. The primary
-  action stays pinned in the sheet header. The sheet auto-opens on the reveal.
+  sound, pause, reset, help and the rightmost theme switch), a left
+  stage/guidance column, a right tool rail, craft controls and live readings, a
+  bottom camera dock, the primary action, the reveal card and contextual
+  inspector panels.
+- **Phone:** a compact top bar with the theme switch rightmost, stage strip,
+  scrollable camera chips and a bottom sheet with four tabs: Stage, Tools,
+  Controls and Readings. The primary action stays pinned in the sheet header.
+  The sheet auto-opens on the reveal. Below 390 px the brand wordmark hides so
+  the flame mark, mode switch and all action targets never collide.
 - **Inspection:** clicking the furnace, glory hole, blowpipe, tool wall, vessel,
   lehr or shelf opens a contextual card and eases the camera to a close pose.
   Cards expose real actions such as gather, reheat, select tool, apply the
@@ -237,22 +242,56 @@ and reflections.
   at most two steps. Reduced motion starts the pipe at a calmer rotation and
   shrinks interface transitions.
 
+## Theme, chrome and security headers
+
+- **Tokenized palettes:** semantic custom properties are declared on `:root`,
+  `[data-theme="dark"]` and `[data-theme="light"]` at the top of
+  `src/styles.css`. Dark is a warm night-shift palette; light is a cool
+  titanium-silver palette with darkened text and dynamic reading tones. Every
+  component rule below the reset consumes tokens, and unit tests assert there
+  are no raw color literals in component rules or undefined `var(--...)` names.
+- **Theme boot and toggle:** `public/theme-boot.js` is the first script in
+  `index.html`, loads synchronously before the stylesheet paints, reads
+  `furnace-nine:theme:v1` defensively and sets `data-theme`, `style.colorScheme`
+  and `meta[name="theme-color"]`. `ThemeToggle` renders the rightmost action in
+  the top bar with stacked sun and moon icons that cross-fade (opacity, scale
+  and blur, 0.3 s), a 36 px hit target, and an action label that names the
+  destination mode. `src/ui/theme.ts` holds the shared pure helpers and never
+  throws when storage is unavailable.
+- **Overlay scrollbars:** inside `@media (hover: hover)`, scrolling panes
+  (`.hud-left`, `.hud-right`, `.drawer-list`, `.modal`, `.modal-scrim`,
+  `.sheet-body`, `.inspector`, `.paste-box textarea`) use
+  `scrollbar-width: thin`, transparent `scrollbar-color` and transparent WebKit
+  thumbs until that pane is hovered or contains focus. WebKit scrollbar buttons
+  stay hidden. Touch devices keep native scrollbars, and the document bar is
+  never hover-gated.
+- **Headers and metadata:** `vercel.json` applies CSP, nosniff, frame denial,
+  referrer policy and permissions policy to every path, plus immutable caching
+  for `/assets/`. `vite.config.ts` mirrors those headers in `vite preview` so
+  Playwright enforces the same CSP. `index.html` ships canonical, Open Graph,
+  Twitter card, color-scheme, favicon and theme-color metadata pointing at the
+  production alias. The boot file is an external classic script so
+  `script-src 'self'` holds with no inline JavaScript.
+
 ## Testing architecture
 
-- **Unit tests (Vitest, 11 files, 97 tests):** temperature and annealing
+- **Unit tests (Vitest, 12 files, 109 tests):** temperature and annealing
   curves, profile sampling and wall thickness, vessel topology and in-place
   updates, shaping outcomes for each tool, engine stages and reset behaviour,
   specimen validation and share token round trips, camera pose resolution for
-  desktop/phone/shelf focus, guidance copy, shortcut typing guards and store
-  actions.
-- **End-to-end tests (Playwright, 18 tests):** real Chromium with hardware WebGL
-  flags on Windows (`d3d11`) or SwiftShader on Linux CI. Desktop follows the
-  full guided shift, free bench craft loop, gallery import/export/share, help,
-  settings persistence, reduced motion, shortcut guards and 3D inspection card
-  clicks through projected screen coordinates. A separate phone project runs at
-  `390x844` with touch enabled and drives the bottom sheet, guided flow and
-  gallery.
+  desktop/phone/shelf focus, guidance copy, shortcut typing guards, store
+  actions and the theme model, stylesheet token contract and boot-script sync.
+- **End-to-end tests (Playwright, 21 tests):** real Chromium with hardware WebGL
+  flags on Windows (`d3d11`) or SwiftShader on Linux CI. Desktop runs 17 tests
+  covering the full guided shift, free bench craft loop, gallery
+  import/export/share, help, settings persistence, reduced motion, shortcut
+  guards, 3D inspection card clicks through projected screen coordinates, theme
+  persistence before paint, icon cross-fade, hardened headers, share metadata
+  and hover-reveal scrollbars. A separate phone project runs 4 tests at
+  `390x844` with touch enabled and drives the bottom sheet, guided flow,
+  gallery and theme persistence.
 - **Visual QA tools:** `scripts/capture-screenshots.mjs` produces the
-  documentation set, while `scripts/audit.mjs`, `scripts/views.mjs`,
+  documentation set including a light-theme overview and mirrors the social
+  preview into `public/`, while `scripts/audit.mjs`, `scripts/views.mjs`,
   `scripts/flow.mjs` and `scripts/analyze.mjs` support luminance audits and
   flow captures. See [VISUAL_QA.md](./VISUAL_QA.md).

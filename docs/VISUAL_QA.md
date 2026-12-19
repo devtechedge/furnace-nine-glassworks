@@ -4,16 +4,18 @@ FURNACE NINE was checked in a real Chromium browser through Playwright at
 `1440x900`, `1280x720` and `390x844`, using hardware WebGL flags on Windows
 (`--use-angle=d3d11`) so frame pacing and bloom match a normal desktop GPU.
 The documentation captures in `docs/screenshots/` are generated from the
-shipping production build by `npm run screenshots`.
+shipping production build by `npm run screenshots`. The latest pass also covers
+the persisted light theme, the rightmost theme switch, overlay scrollbars,
+production-like security headers and share metadata.
 
 ## Captured viewports
 
 | Set | Files | Notes |
 | --- | --- | --- |
-| Desktop `1440x900` | `desktop-1440x900-01-overview.png` through `07-reveal.png` | Guided overview, furnace interior, shaping bench mid-blow, annealing kiln, finished gallery shelf, gallery drawer and an anneal reveal. Seeded archive holds five pieces across all four forms and all three colours. |
+| Desktop `1440x900` | `desktop-1440x900-01-overview.png` through `08-light.png` | Guided overview in both dark and cool titanium-silver light themes, furnace interior, shaping bench mid-blow, annealing kiln, finished gallery shelf, gallery drawer and an anneal reveal. Seeded archive holds five pieces across all four forms and all three colours. |
 | Desktop `1280x720` | `desktop-1280x720-01-overview.png`, `02-bench.png`, `03-gallery.png` | A second laptop viewport confirming panel fit, dock width and shelf framing. |
-| Phone `390x844` | `mobile-390x844-01-overview.png` through `06-gallery-drawer.png` | Portrait overview, bench after gather, expanded Stage sheet, Readings tab, gallery camera and gallery sheet. Captured at exactly `390x844` pixels with touch enabled. |
-| Social card | `social-preview.png` | `1280x640` HUD-free hero at 574 KB, under GitHub's 1 MB limit. |
+| Phone `390x844` | `mobile-390x844-01-overview.png` through `06-gallery-drawer.png` | Portrait overview with the theme switch rightmost, bench after gather, expanded Stage sheet, Readings tab, gallery camera and gallery sheet. Captured at exactly `390x844` pixels with touch enabled. |
+| Social card | `social-preview.png` | `1280x640` HUD-free hero at 574 KB (587,771 bytes), under GitHub's 1 MB limit. A byte-identical copy lives at `public/social-preview.png` for the site's `og:image` and `twitter:image`. |
 
 The capture script fails with a non-zero exit code if any page error or console
 error appears during capture. The final run reported no console errors.
@@ -78,12 +80,32 @@ targeted code or data changes before capturing again.
   overflow and the mobile Playwright project completes the guided flow with
   touch taps and holds.
 
+### Cycle 5: theme toggle, chrome and hardening polish
+
+- **Observed:** the hotshop only had a dark palette, native scrollbars stayed
+  always on over HUD panes, share metadata was sparse, and production had no
+  explicit CSP or security headers. Narrow phones under 390 px clipped the
+  rightmost theme switch when the full wordmark stayed visible.
+- **Changes:** moved every color onto `:root`, dark and light tokens; added a
+  36 px rightmost sun and moon switch with a cross-fading icon pair, a blocking
+  classic boot script for zero-flash reloads, cool titanium-silver light tokens
+  with darkened readings, hover and focus-within overlay scrollbars, robots.txt,
+  canonical, Open Graph and Twitter metadata, and mirrored CSP and security
+  headers in Vercel and the preview server.
+- **Result:** theme choice survives reload before first paint, light panels
+  keep readable contrast, scrollbars stay out of the way until a pane is active,
+  touch keeps native bars, and the top bar fits without overlap at `390x844`,
+  `375x844` and `360x844`. Desktop and phone browser tests now exercise the
+  toggle, headers, metadata and scrollbar states alongside the original 15
+  desktop flows.
+
 ## Luminance and layout checks
 
 `scripts/audit.mjs` captured each viewport with and without the HUD, decoded
 the pixels with `pngjs` and reported luminance percentiles, warm/cool pixel
 shares, regional brightness and DOM layout metrics. Representative overview
-frames from the audit runs:
+frames from the original audit runs, kept only to confirm the dark,
+warm-dominant art direction stayed intact:
 
 | Viewport | Frame | Mean luminance | p99 | Warm share | Cool share | Dark fraction |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -110,8 +132,15 @@ crushed blacks or clipped highlights.
 - The free-bench test gathers, holds to blow and watches fill rise, reheats,
   transfers, toggles anneal speed with the primary action, reveals a saved
   piece, starts fresh and toggles pause and sound.
-- Unit tests verify tool geometry changes, radial clamping, temperature-driven
-  workability, reheat recovery, marver centring and annealing curves.
+- **Unit tests (12 files, 109 tests):** tool geometry changes, radial clamping,
+  temperature-driven workability, reheat recovery, marver centring, annealing
+  curves, theme parsing and toggle helpers, the CSS token contract and the
+  boot-script sync check.
+- **Browser tests (21 tests: 17 desktop, 4 phone):** theme toggle labels and icon
+  cross-fade, light palette values, reload persistence before paint, CSP and
+  security headers, Open Graph and Twitter tags, robots and social preview
+  responses, hover and focus-within scrollbar reveal, plus the four phone tests
+  including a 36 px theme target and no horizontal overflow.
 
 ### Persistence and input safety
 
@@ -125,7 +154,8 @@ crushed blacks or clipped highlights.
   open and restore reduced-motion defaults.
 - Desktop and phone specs assert `scrollWidth <= innerWidth` on each captured
   layout; no horizontal overflow appeared at `1440x900`, `1280x720` or
-  `390x844`.
+  `390x844`. Focused width probes at `360`, `375` and `385` also confirmed the
+  top bar does not overlap or clip the theme switch.
 
 ### Rendering health
 
@@ -159,7 +189,8 @@ crushed blacks or clipped highlights.
 
 ```bash
 npm run build
-npm run screenshots     # refresh docs/screenshots from the fresh dist/
+npm run screenshots     # refresh docs/screenshots and public/social-preview.png
+npm run build           # include the refreshed public social preview in dist/
 npx playwright test --project=desktop
 npx playwright test --project=mobile
 npm run verify

@@ -4,6 +4,19 @@ Everything in the hotshop can be driven with pointer, keyboard or touch. The
 primary action contextually gathers, centres, blows, reheats, anneals or starts
 the next piece depending on the current stage.
 
+## Appearance
+
+The sun and moon button at the far right of the top bar switches between the
+default warm night palette and a cool titanium-silver light palette. It works
+on desktop and phone, keeps a 36 px target on narrow screens, and shows a sun
+while dark and a moon while light. The action label names the destination
+("Switch to light mode" or "Switch to dark mode"). The choice is stored under
+`furnace-nine:theme:v1` and applied before first paint on reload.
+
+Scrolling panes use overlay scrollbars that stay transparent until the pointer
+is over that pane or keyboard focus enters it. Touch devices keep their native
+scrollbars.
+
 ## Desktop pointer and keyboard
 
 | Input | Action |
