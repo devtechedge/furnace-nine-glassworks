@@ -115,10 +115,11 @@ readable cause and effect, not industrial accuracy, and makes no claim to be a
 CFD or finite-element solver.
 
 - **Heat is time.** Glass leaves the furnace at `1180 °C` in a `1215 °C` chamber
-  and cools toward a `26 °C` room. Blowing and tool contact add extra cooling.
-  Workability maps `560 °C` to `1120 °C` on a smoothstep curve. Below about
-  `760 °C` the guidance warns; tools refuse to bite at the stiff floor until the
-  vessel is reheated at the glory hole.
+  and cools toward a `26 °C` room, staying workable for roughly 40 seconds.
+  Blowing and tool contact add extra cooling. Workability maps `560 °C` to
+  `1120 °C` on a smoothstep curve. Below about `760 °C` the guidance warns;
+  tools refuse to bite at the stiff floor until the vessel is reheated at the
+  glory hole.
 - **Rotation keeps it round.** Pipe spin runs from `0` to `110 rpm` with an
   ideal zone above roughly `34 rpm`. Slow spin lets the gather slump and adds
   wobble; steady spin heals it. Symmetry is `1 - wobble`.
@@ -222,9 +223,11 @@ reference.
 | Interface | `src/ui/`: HUD, stage tracker, tool rail, controls, readings, reveal card, inspector, gallery, help, toasts, shortcut guards. |
 | Tests | `src/tests/` plus module tests; browser suites under `e2e/`. |
 
-`SimulationDriver` clamps frame deltas and steps the engine in slices of at most
-`50 ms`, publishes the React HUD snapshot at `10 Hz`, smooths pipe travel and
-the lehr door in mutable state, feeds audio and updates frame rate. The camera
+`SimulationDriver` clamps frame deltas to `2 s` and catches up in stable slices of
+at most `50 ms`, so even a software rasteriser running at two frames per second
+keeps the hotshop in real time. It publishes the React HUD snapshot at `10 Hz`,
+smooths pipe travel and the lehr door in mutable state, feeds audio and updates
+frame rate. The camera
 rig resolves presets, inspection poses, per-slot shelf focus and portrait
 framings through a pure pose module. Settings persist under
 `furnace-nine:settings:v1`; up to `12` specimens persist under
@@ -270,7 +273,10 @@ and interface notes.
   piece driven by taps and holds.
 - **Build and CI:** `npm run verify` passes locally; GitHub Actions runs lint,
   typecheck, unit tests and build in one job, then Chromium end-to-end tests in
-  a second job (`.github/workflows/ci.yml`).
+  a second job (`.github/workflows/ci.yml`). Linux runners have no GPU, so the
+  browser suite pins low detail there (the same tier the app probe selects for
+  software rasterisers) while local Windows GPU runs exercise high detail. Set
+  `PW_SOFTWARE=1` to reproduce the software path locally.
 - **Visual QA:** four documented refinement cycles and luminance audits are
   recorded in [docs/VISUAL_QA.md](docs/VISUAL_QA.md). Screenshots at `1440x900`,
   `1280x720` and `390x844` were inspected from real captures, and the capture

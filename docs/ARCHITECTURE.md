@@ -61,9 +61,12 @@ Pure simulation and geometry tests sit beside their modules under
 
 `SimulationDriver` owns the bridge between real time and the engine:
 
-- Frame delta from R3F is clamped to `0.2 s`. That clamped span is then stepped
-  in slices of at most `0.05 s`, so a slow frame catches up with two small steps
-  instead of falling into slow motion or taking one unstable jump.
+- Frame delta from R3F is clamped to `2 s`, then stepped in slices of at most
+  `0.05 s`. A delayed frame, such as a half-second software rasteriser frame,
+  catches up across several small steps so the craft model stays in real time
+  instead of falling into slow motion or taking one unstable jump. Background
+  tabs still resume without replaying a long backlog. The camera rig smooths
+  pose transitions on the same capped frame time.
 - Wall-clock time is tracked separately for smoothed FPS reporting and the
   quality watchdog. It is capped at `1 s` so returning to a background tab does
   not create a spike.
@@ -84,8 +87,9 @@ accuracy.
 ### Temperature and workability
 
 - The gather enters the pipe at `1180 °C` from a `1215 °C` furnace.
-- Ambient cooling is Newton cooling with `k = 0.0255 /s`. Blowing adds
-  `0.009 /s` and tool contact adds `0.012 /s`.
+- Ambient cooling is Newton cooling with `k = 0.012 /s`. Blowing adds
+  `0.009 /s` and tool contact adds `0.012 /s`. A fresh gather stays comfortably
+  workable for roughly 40 seconds before the glow fades and the tools stop biting.
 - Workability maps temperature from `560 °C` (unyielding) to `1120 °C`
   (fully plastic) through a smoothstep curve.
 - Below the stiff threshold around `760 °C` the guidance warns; below the

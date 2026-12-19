@@ -27,7 +27,8 @@ describe("temperature model", () => {
     for (let i = 0; i < 600; i++) t = coolTemperature(t, 1 / 60);
     // 10 seconds of cooling leaves the glass hot and still workable.
     expect(t).toBeGreaterThan(850);
-    for (let i = 0; i < 9000; i++) t = coolTemperature(t, 1 / 60);
+    // Ten minutes later the glass has relaxed close to the room.
+    for (let i = 0; i < 36000; i++) t = coolTemperature(t, 1 / 60);
     expect(t).toBeGreaterThan(SIM.ambientTemp);
     expect(t).toBeLessThan(80);
     const oneStep = coolTemperature(1000, 1);

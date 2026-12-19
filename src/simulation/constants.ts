@@ -13,7 +13,7 @@ export const SIM = {
   /** Stiff threshold used for guidance messages. */
   stiffTemp: 760,
   /** Newton cooling coefficient, 1/s. */
-  coolRad: 0.0255,
+  coolRad: 0.012,
   /** Extra cooling while air is moving through the glass. */
   coolBlow: 0.009,
   /** Extra cooling while a tool is in contact. */

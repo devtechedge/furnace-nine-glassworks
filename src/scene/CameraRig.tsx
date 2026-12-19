@@ -76,7 +76,9 @@ export function CameraRig() {
     const controls = controlsRef.current;
     if (!controls) return;
     if (goal.current.active) {
-      const dt = Math.min(delta, 0.05);
+      // Smoothing follows real frame time, capped at two seconds so a software
+      // rasteriser frame still covers the same span as a normal frame would.
+      const dt = Math.min(delta, 2);
       const k = 1 - Math.exp(-dt * 4.8);
       camera.position.lerp(goal.current.pos, k);
       controls.target.lerp(goal.current.target, k);

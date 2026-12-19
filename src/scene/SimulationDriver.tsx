@@ -39,9 +39,12 @@ export function SimulationDriver() {
   if (pinned.current === null) pinned.current = qualityIsPinned();
 
   useFrame((_, delta) => {
-    // Simulation runs in stable slices of at most 50 ms. Slow frames catch up
-    // by stepping twice instead of letting the hotshop fall into slow motion.
-    const frameDt = Math.min(Math.max(delta, 0), 0.2);
+    // Simulation runs in stable slices of at most 50 ms. A frame that arrives
+    // late, such as a software rasteriser frame around half a second, catches
+    // up across several slices so the hotshop stays in real time instead of
+    // falling into slow motion. The two second ceiling keeps returning to a
+    // stalled tab from replaying a long backlog.
+    const frameDt = Math.min(Math.max(delta, 0), 2);
     const dt = Math.min(frameDt, 0.05);
     // Wall-clock time for frame rate reporting and the quality watchdog (capped
     // at one second so returning to a backgrounded tab does not cause a spike).
