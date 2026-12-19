@@ -3,10 +3,11 @@
  * hardware WebGL path (same launch flags as the Playwright suite).
  *
  * Outputs to docs/screenshots/:
- *   - desktop 1440x900: overview, furnace, bench, lehr, gallery, gallery drawer, reveal
+ *   - desktop 1440x900: overview, light overview, furnace, bench, lehr, gallery, drawer, reveal
  *   - desktop 1280x720: overview, bench, gallery
  *   - phone 390x844:   overview, bench, stage sheet, readings sheet, gallery, drawer
- *   - social-preview.png at 1280x640 for GitHub's repository preview
+ *   - social-preview.png at 1280x640 for GitHub and open-graph previews,
+ *     mirrored to public/social-preview.png for the site's og:image
  *
  * Usage: npm run build; npm run screenshots
  * The script starts `vite preview` on port 4173 when nothing is listening.
@@ -154,6 +155,13 @@ async function clickTestId(page, testid, settle = 500) {
   const { context, page } = await makePage({ viewport: { width: 1440, height: 900 } });
   await shot(page, "desktop-1440x900-01-overview.png");
 
+  // Cool titanium-silver alternative, then back to the default night shift.
+  await page.getByTestId("theme-toggle").click();
+  await wait(page, 650);
+  await shot(page, "desktop-1440x900-08-light.png");
+  await page.getByTestId("theme-toggle").click();
+  await wait(page, 650);
+
   await clickCamera(page, "furnace");
   await shot(page, "desktop-1440x900-02-furnace.png");
 
@@ -292,7 +300,12 @@ async function clickTestId(page, testid, settle = 500) {
     await page.screenshot({ path: jpg, type: "jpeg", quality: 90 });
     console.log(`saved social-preview.jpg (${Math.round(fs.statSync(jpg).size / 1024)} KB)`);
   } else {
-    console.log(`saved social-preview.png (${Math.round(fs.statSync(png).size / 1024)} KB)`);
+    const kb = Math.round(fs.statSync(png).size / 1024);
+    console.log(`saved social-preview.png (${kb} KB)`);
+    const publicSocial = path.resolve("public", "social-preview.png");
+    fs.mkdirSync(path.dirname(publicSocial), { recursive: true });
+    fs.copyFileSync(png, publicSocial);
+    console.log(`copied public/social-preview.png (${kb} KB)`);
   }
   await context.close();
 }
