@@ -3,6 +3,7 @@ import { FORM_BLUEPRINTS, cloneRadii } from "../geometry/vesselProfile";
 import { SIM } from "../simulation/constants";
 import { encodeShareToken, makeSpecimen, serializeSpecimen, type Specimen } from "../simulation/specimen";
 import { engine, heldInput, useHotshop } from "../state/store";
+import { heldPointerSeconds } from "../state/pointer";
 
 class MemoryStorage {
   private map = new Map<string, string>();
@@ -99,6 +100,7 @@ beforeEach(() => {
   heldInput.blowing = false;
   heldInput.marvering = false;
   heldInput.pointerHeld = false;
+  heldInput.pointerHeldSince = null;
   seedStore();
 });
 
@@ -411,6 +413,37 @@ describe("store: specimen archive", () => {
     useHotshop.getState().addSpecimen({ ...next, id: "broken", radii: [] });
     expect(useHotshop.getState().specimens.map((x) => x.id)).toEqual(["piece-b", "piece-a"]);
     expect(useHotshop.getState().toasts.at(-1)?.tone).toBe("warn");
+  });
+});
+
+describe("pointer hold timing", () => {
+  it("counts only the held suffix of a frame so slow frames cannot replay a tap", () => {
+    expect(heldPointerSeconds(0.05, 1000, null)).toBe(0.05);
+    expect(heldPointerSeconds(0.6, 1000, 997)).toBeCloseTo(0.003, 6);
+    expect(heldPointerSeconds(0.6, 1000, 300)).toBe(0.6);
+    expect(heldPointerSeconds(0.6, 1000, 1200)).toBe(0);
+  });
+
+  it("timestamps guided shaping holds and clears them on release or pause", () => {
+    engine.phase = "gathered";
+    engine.stage = "shape";
+    engine.temperature = SIM.gatherTemp;
+    engine.shapeStrokes = 0;
+    useHotshop.getState().setSelectedTool("block");
+
+    useHotshop.getState().pressPrimary();
+    expect(heldInput.pointerHeld).toBe(true);
+    expect(heldInput.pointerHeldSince).not.toBeNull();
+    expect(engine.shapeStrokes).toBe(1);
+    useHotshop.getState().releasePrimary();
+    expect(heldInput.pointerHeld).toBe(false);
+    expect(heldInput.pointerHeldSince).toBeNull();
+
+    useHotshop.getState().pressPrimary();
+    expect(heldInput.pointerHeldSince).not.toBeNull();
+    useHotshop.getState().setPaused(true);
+    expect(heldInput.pointerHeld).toBe(false);
+    expect(heldInput.pointerHeldSince).toBeNull();
   });
 });
 

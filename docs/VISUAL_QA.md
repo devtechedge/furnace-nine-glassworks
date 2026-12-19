@@ -132,7 +132,7 @@ crushed blacks or clipped highlights.
 - The free-bench test gathers, holds to blow and watches fill rise, reheats,
   transfers, toggles anneal speed with the primary action, reveals a saved
   piece, starts fresh and toggles pause and sound.
-- **Unit tests (12 files, 109 tests):** tool geometry changes, radial clamping,
+- **Unit tests (12 files, 111 tests):** tool geometry changes, radial clamping,
   temperature-driven workability, reheat recovery, marver centring, annealing
   curves, theme parsing and toggle helpers, the CSS token contract and the
   boot-script sync check.
@@ -180,10 +180,11 @@ crushed blacks or clipped highlights.
   roughly `40 s`), the frame driver catches up to `2 s` of simulation in `50 ms`
   slices, the camera rig smooths poses on the same capped frame time so world
   clicks land after slow frames, the phone shaping
-  step keeps the Tools sheet open while tapping the pinned action, and the
-  suite records rendered toast text so a brief notice still counts when the main
-  thread is starved. Both projects pass on the software path as well as on
-  hardware.
+  step keeps the Tools sheet open while tapping the pinned action, pointer
+  holds are timestamped so a tap that lands before a delayed catch-up frame
+  only counts for the time it was really down, and the suite records rendered
+  toast text so a brief notice still counts when the main thread is starved.
+  Both projects pass on the software path as well as on hardware.
 
 ## Reproduce
 

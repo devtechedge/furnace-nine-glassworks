@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { audio } from "../audio/audio";
 import { fxState, sceneState } from "../effects/fxState";
 import { engine, heldInput, useHotshop } from "../state/store";
-import { pointerState } from "../state/pointer";
+import { heldPointerSeconds, pointerState } from "../state/pointer";
 import { clamp01, smoothstep } from "../simulation/math";
 import { LAYOUT } from "./layout";
 
@@ -61,18 +61,29 @@ export function SimulationDriver() {
 
     if (!paused) {
       fxState.time += dt;
-      const inputs = {
+      const baseInputs = {
         blowing: heldInput.blowing,
         marvering: heldInput.marvering,
-        pointerHeld: heldInput.pointerHeld,
         tool: st.selectedTool,
         pointerU: pointerState.u,
         running: true,
       };
-      let remaining = frameDt;
+      // A pointer pressed mid-frame only counts for the part of the frame it
+      // was actually down, so slow catch-up frames cannot turn a tap into
+      // several held tool passes. Unheld slices advance first, then the hold.
+      const heldFor = heldInput.pointerHeld
+        ? heldPointerSeconds(frameDt, now, heldInput.pointerHeldSince)
+        : 0;
+      let remaining = frameDt - heldFor;
       while (remaining > 1e-5) {
         const step = Math.min(remaining, 0.05);
-        engine.update(step, inputs);
+        engine.update(step, { ...baseInputs, pointerHeld: false });
+        remaining -= step;
+      }
+      remaining = heldFor;
+      while (remaining > 1e-5) {
+        const step = Math.min(remaining, 0.05);
+        engine.update(step, { ...baseInputs, pointerHeld: true });
         remaining -= step;
       }
 

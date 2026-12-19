@@ -87,7 +87,7 @@ npm run test:e2e     # builds must be current; starts preview on port 4173
 
 Pin a quality tier while testing with `?quality=high`, `?quality=medium` or `?quality=low`.
 
-The unit suite covers 12 files and 109 tests across temperature, annealing, profile sampling, vessel topology, shaping, engine stages, specimen validation, share tokens, camera poses, guidance, shortcuts, store actions and theme helpers. Playwright runs 21 browser tests: 17 on desktop at 1440x900 and 4 on a touch phone project at 390x844. On Linux CI the browser suite uses SwiftShader and pins `?quality=low`; Windows hardware runs exercise the high tier.
+The unit suite covers 12 files and 111 tests across temperature, annealing, profile sampling, vessel topology, shaping, engine stages, specimen validation, share tokens, camera poses, guidance, shortcuts, store actions and theme helpers. Playwright runs 21 browser tests: 17 on desktop at 1440x900 and 4 on a touch phone project at 390x844. On Linux CI the browser suite uses SwiftShader and pins `?quality=low`; Windows hardware runs exercise the high tier.
 
 Every model, texture, shader, icon, favicon and sound is original and generated inside this repository. There are no remote assets, web fonts, analytics, API keys or third-party runtime requests.
 

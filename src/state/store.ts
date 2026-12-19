@@ -187,6 +187,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
         heldInput.blowing = false;
         heldInput.marvering = false;
         heldInput.pointerHeld = false;
+        heldInput.pointerHeldSince = null;
         break;
       default:
         break;
@@ -363,6 +364,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
         heldInput.blowing = false;
         heldInput.marvering = false;
         heldInput.pointerHeld = false;
+        heldInput.pointerHeldSince = null;
       }
     },
     togglePaused: () => get().setPaused(!get().paused),
@@ -446,6 +448,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
           case "shape":
             engine.applyTool(selectedTool === "marver" ? "block" : selectedTool, pointerU);
             heldInput.pointerHeld = true;
+            heldInput.pointerHeldSince = performance.now();
             break;
           case "reheat":
             engine.startReheat();
@@ -455,6 +458,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
             else {
               engine.applyTool(selectedTool, pointerU);
               heldInput.pointerHeld = true;
+              heldInput.pointerHeldSince = performance.now();
             }
             break;
           case "anneal":
@@ -477,6 +481,7 @@ export const useHotshop = create<HotshopState>((set, get) => {
       heldInput.blowing = false;
       heldInput.marvering = false;
       heldInput.pointerHeld = false;
+      heldInput.pointerHeldSince = null;
     },
     setBlowing: (on) => {
       heldInput.blowing = on;

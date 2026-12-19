@@ -13,7 +13,7 @@ end-to-end suite.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run verify     # lint, typecheck, 109 unit tests across 12 files, production build
+npm run verify     # lint, typecheck, 111 unit tests across 12 files, production build
 ```
 
 To run the browser suite, build first (Playwright previews `dist/`):

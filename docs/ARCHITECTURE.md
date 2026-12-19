@@ -69,6 +69,10 @@ Pure simulation and geometry tests sit beside their modules under
   instead of falling into slow motion or taking one unstable jump. Background
   tabs still resume without replaying a long backlog. The camera rig smooths
   pose transitions on the same capped frame time.
+- A pointer hold records `performance.now()` when pressed. Each frame advances
+  the unheld part first, then only the held suffix with `pointerHeld` active,
+  so a tap that lands just before a delayed catch-up frame cannot replay held
+  tool passes it never earned.
 - Wall-clock time is tracked separately for smoothed FPS reporting and the
   quality watchdog. It is capped at `1 s` so returning to a background tab does
   not create a spike.
@@ -275,7 +279,7 @@ and reflections.
 
 ## Testing architecture
 
-- **Unit tests (Vitest, 12 files, 109 tests):** temperature and annealing
+- **Unit tests (Vitest, 12 files, 111 tests):** temperature and annealing
   curves, profile sampling and wall thickness, vessel topology and in-place
   updates, shaping outcomes for each tool, engine stages and reset behaviour,
   specimen validation and share token round trips, camera pose resolution for
