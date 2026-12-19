@@ -3130,13 +3130,18 @@ input[type="range"] {
    tightens, gaps shrink and the mode switch drops to short labels. */
 @media (max-width: 520px) {
   .topbar {
-    padding: 0 6px;
-    gap: 4px;
+    padding: 0 4px;
+    gap: 3px;
   }
 
   .brand {
-    gap: 5px;
-    flex: 0 0 auto;
+    gap: 4px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .brand-text {
+    overflow: hidden;
   }
 
   .brand svg {
@@ -3152,6 +3157,8 @@ input[type="range"] {
 
   .mode-switch {
     padding: 2px;
+    gap: 2px;
+    flex: none;
   }
 
   .mode-long {
@@ -3163,12 +3170,13 @@ input[type="range"] {
   }
 
   .mode-btn {
-    padding: 4px 6px;
+    padding: 4px 4px;
     font-size: 9.5px;
   }
 
   .topbar-actions {
-    gap: 2px;
+    gap: 1px;
+    flex: none;
   }
 
   .icon-btn {
