@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
+  expectToast,
+  QUALITY_QUERY,
   SETTINGS_KEY,
   expectNoHorizontalOverflow,
   gotoApp,
@@ -10,7 +12,7 @@ import {
 
 test("keyboard shortcuts drive tools, rotation, camera, sound, pause and panels", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await expectNoHorizontalOverflow(page);
 
   // Tools 1-5; keys outside the range are ignored.
@@ -100,7 +102,7 @@ test("keyboard shortcuts drive tools, rotation, camera, sound, pause and panels"
 
 test("shortcuts pause while typing in the gallery paste box", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.keyboard.press("KeyG");
   await expect(page.getByTestId("gallery-drawer")).toBeVisible();
   await page.getByTestId("gallery-paste-toggle").click();
@@ -135,36 +137,38 @@ test("shortcuts pause while typing in the gallery paste box", async ({ page }) =
 
 test("help settings persist quality and sound choices across a reload", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  const startTier = QUALITY_QUERY === "?quality=low" ? "low" : "high";
+  const nextTier = startTier === "high" ? "low" : "medium";
+  await gotoApp(page, QUALITY_QUERY);
   await page.getByTestId("open-help").click();
   await expect(page.getByTestId("help-modal")).toBeVisible();
-  await expect(page.getByTestId("quality-high")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`quality-${startTier}`)).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByTestId("quality-low").click();
-  await expect(page.getByTestId("quality-low")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("toasts")).toContainText("Graphics quality: low.");
+  await page.getByTestId(`quality-${nextTier}`).click();
+  await expect(page.getByTestId(`quality-${nextTier}`)).toHaveAttribute("aria-pressed", "true");
+  await expectToast(page, `Graphics quality: ${nextTier}.`);
   await page.getByTestId("help-sound").click();
   await expect(page.getByTestId("help-sound")).toContainText("Sound off");
   await expect(page.getByTestId("toggle-sound")).not.toHaveClass(/is-active/);
 
   const settings = JSON.parse((await page.evaluate((key) => localStorage.getItem(key), SETTINGS_KEY)) ?? "{}");
-  expect(settings.quality).toBe("low");
+  expect(settings.quality).toBe(nextTier);
   expect(settings.muted).toBe(true);
 
   // Reload without a quality query: the stored preference is restored.
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("primary-action")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".canvas-wrap")).toHaveAttribute("data-quality", "low");
+  await expect(page.locator(".canvas-wrap")).toHaveAttribute("data-quality", nextTier);
   await expect(page.getByTestId("toggle-sound")).not.toHaveClass(/is-active/);
   await page.getByTestId("open-help").click();
-  await expect(page.getByTestId("quality-low")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`quality-${nextTier}`)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("help-sound")).toContainText("Sound off");
   expect(errors, errors.join("\n")).toEqual([]);
 });
 
 test("reduced motion starts with calmer default rotation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await expect(page.getByTestId("rotation-value")).toHaveText("24 rpm");
   await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Gather glass");
 });

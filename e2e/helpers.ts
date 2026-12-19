@@ -3,6 +3,14 @@ import { expect, type Page } from "@playwright/test";
 export const STORAGE_KEY = "furnace-nine:specimens:v1";
 export const SETTINGS_KEY = "furnace-nine:settings:v1";
 
+/**
+ * Linux CI runners have no GPU and render through SwiftShader, so they pin the
+ * low tier the app's own renderer probe selects for software rasterisers. Local
+ * runs on a Windows GPU exercise the full high tier.
+ */
+export const E2E_SOFTWARE_GL = process.platform !== "win32" || process.env.PW_SOFTWARE === "1";
+export const QUALITY_QUERY = E2E_SOFTWARE_GL ? "?quality=low" : "?quality=high";
+
 const BLUEPRINTS = {
   bottle: { radii: [0.155, 0.2, 0.255, 0.29, 0.3, 0.286, 0.25, 0.195, 0.132, 0.098, 0.09, 0.102], height: 0.94, label: "Rounded bottle" },
   vase: { radii: [0.15, 0.195, 0.25, 0.285, 0.27, 0.215, 0.155, 0.112, 0.084, 0.073, 0.079, 0.108], height: 0.98, label: "Narrow-necked vase" },
@@ -79,10 +87,63 @@ export function buildSpecimen(
   };
 }
 
+/**
+ * Toasts dismiss themselves after a few seconds of wall-clock time. Software
+ * rasterisers can starve the main thread long enough for a notice to come and
+ * go between polls, so tests also record every toast message rendered into the
+ * DOM and assert against that record in order.
+ */
+async function installToastRecorder(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __furnaceNineToasts?: string[]; __furnaceNineToastCursor?: number };
+    if (w.__furnaceNineToasts) return;
+    w.__furnaceNineToasts = [];
+    w.__furnaceNineToastCursor = 0;
+    const collect = () => {
+      for (const el of document.querySelectorAll<HTMLElement>(".toast-msg")) {
+        if (el.dataset.f9Recorded === "1") continue;
+        const text = el.textContent ?? "";
+        if (!text) continue;
+        el.dataset.f9Recorded = "1";
+        w.__furnaceNineToasts!.push(text);
+      }
+    };
+    collect();
+    new MutationObserver(collect).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+}
+
 /** Open the app and wait until the live HUD is interactive. */
 export async function gotoApp(page: Page, path = "/"): Promise<void> {
+  await installToastRecorder(page);
   await page.goto(path, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("primary-action")).toBeVisible({ timeout: 30000 });
+}
+
+/** Assert the next toast rendered by the app contains the expected message. */
+export async function expectToast(page: Page, text: string, timeout = 20000): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        try {
+          return await page.evaluate((needle) => {
+            const w = window as unknown as { __furnaceNineToasts?: string[]; __furnaceNineToastCursor?: number };
+            const log = w.__furnaceNineToasts ?? [];
+            const cursor = w.__furnaceNineToastCursor ?? 0;
+            const found = log.findIndex((message, i) => i >= cursor && message.includes(needle));
+            if (found >= 0) {
+              w.__furnaceNineToastCursor = found + 1;
+              return needle;
+            }
+            return log.slice(cursor).join(" | ");
+          }, text);
+        } catch {
+          return "";
+        }
+      },
+      { message: `toast containing ${JSON.stringify(text)}`, timeout },
+    )
+    .toContain(text);
 }
 
 /** Seed the specimen archive before the app boots (never overwrites existing data). */
@@ -115,7 +176,10 @@ export function trackErrors(page: Page): string[] {
 }
 
 export async function waitForStage(page: Page, stage: string, timeout = 30000): Promise<void> {
-  await expect(page.getByTestId("primary-action")).toHaveAttribute("data-stage", stage, { timeout });
+  // Software rasterisers can starve frame delivery; give staged transitions
+  // extra room there so the assertion measures craft state, not CI timing.
+  const effective = E2E_SOFTWARE_GL ? timeout * 2 : timeout;
+  await expect(page.getByTestId("primary-action")).toHaveAttribute("data-stage", stage, { timeout: effective });
 }
 
 export async function primaryLabel(page: Page): Promise<string> {

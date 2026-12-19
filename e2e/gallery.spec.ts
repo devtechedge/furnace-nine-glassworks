@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
+  expectToast,
+  QUALITY_QUERY,
   STORAGE_KEY,
   buildSpecimen,
   gotoApp,
@@ -17,7 +19,7 @@ test("browses a seeded archive, exports JSON files and removes a specimen", asyn
     buildSpecimen(3, "bottle", "cobalt"),
   ];
   await seedArchive(page, archive);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await expect(page.locator('[data-testid="open-gallery"] .badge')).toHaveText("3");
 
   await page.getByTestId("open-gallery").click();
@@ -60,12 +62,12 @@ test("browses a seeded archive, exports JSON files and removes a specimen", asyn
     cards.nth(1).getByTestId("specimen-export").click(),
   ]);
   expect(singleDownload.suggestedFilename()).toBe("amber-rounded-bottle-no-2.json");
-  await expect(page.getByTestId("toasts")).toContainText("Exported Amber Rounded bottle No. 2.");
+  await expectToast(page, "Exported Amber Rounded bottle No. 2.");
 
   // Remove the last card: drawer, badge and localStorage all shrink together.
   await cards.nth(2).getByTestId("specimen-delete").click();
   await expect(cards).toHaveCount(2);
-  await expect(page.getByTestId("toasts")).toContainText("Removed Cobalt Rounded bottle No. 3 from the shelf.");
+  await expectToast(page, "Removed Cobalt Rounded bottle No. 3 from the shelf.");
   await expect(page.locator('[data-testid="open-gallery"] .badge')).toHaveText("2");
   const remaining = await readStoredSpecimens(page);
   expect(remaining.map((s) => s.id)).toEqual(["seed-piece-1", "seed-piece-2"]);
@@ -78,7 +80,7 @@ test("browses a seeded archive, exports JSON files and removes a specimen", asyn
 
 test("validates pasted JSON, imports files and round-trips a share link", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await expect(page.locator('[data-testid="open-gallery"] .badge')).toHaveCount(0);
 
   await page.getByTestId("open-gallery").click();
@@ -90,18 +92,18 @@ test("validates pasted JSON, imports files and round-trips a share link", async 
   await page.getByTestId("gallery-paste-toggle").click();
   await page.getByTestId("gallery-paste-input").fill("{not json");
   await page.getByTestId("gallery-import-text").click();
-  await expect(page.getByTestId("toasts")).toContainText("That is not valid JSON.");
+  await expectToast(page, "That is not valid JSON.");
   await expect(page.getByTestId("specimen-card")).toHaveCount(0);
 
   const badProfile = { ...buildSpecimen(9), radii: [0.2, 0.2] };
   await page.getByTestId("gallery-paste-input").fill(JSON.stringify(badProfile));
   await page.getByTestId("gallery-import-text").click();
-  await expect(page.getByTestId("toasts")).toContainText("Specimen 1: Specimen profile must hold 12 radii");
+  await expectToast(page, "Specimen 1: Specimen profile must hold 12 radii");
 
   // Pasting a valid specimen restores it as imported and closes the paste box.
   await page.getByTestId("gallery-paste-input").fill(JSON.stringify(buildSpecimen(5)));
   await page.getByTestId("gallery-import-text").click();
-  await expect(page.getByTestId("toasts")).toContainText("Restored Amber Rounded bottle No. 5 to the shelf.");
+  await expectToast(page, "Restored Amber Rounded bottle No. 5 to the shelf.");
   await expect(page.getByTestId("gallery-paste-input")).toHaveCount(0);
   await expect(page.getByTestId("specimen-card")).toHaveCount(1);
   await expect(page.getByTestId("specimen-card").first()).toContainText("Imported");
@@ -114,7 +116,7 @@ test("validates pasted JSON, imports files and round-trips a share link", async 
     mimeType: "application/json",
     buffer: Buffer.from(filePayload, "utf8"),
   });
-  await expect(page.getByTestId("toasts")).toContainText("Restored 2 specimens to the shelf.");
+  await expectToast(page, "Restored 2 specimens to the shelf.");
   await expect(page.getByTestId("specimen-card")).toHaveCount(3);
   await expect(page.getByTestId("specimen-card").nth(0)).toContainText("Cobalt Narrow-necked vase No. 7");
   await expect(page.getByTestId("specimen-card").nth(1)).toContainText("Amber Rounded bottle No. 6");
@@ -125,13 +127,13 @@ test("validates pasted JSON, imports files and round-trips a share link", async 
     mimeType: "application/json",
     buffer: Buffer.from("not json at all", "utf8"),
   });
-  await expect(page.getByTestId("toasts")).toContainText("That is not valid JSON.");
+  await expectToast(page, "That is not valid JSON.");
   await expect(page.getByTestId("specimen-card")).toHaveCount(3);
 
   // Share copies a bounded ?piece= URL to the clipboard.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:4173" });
   await page.getByTestId("specimen-card").nth(0).getByTestId("specimen-share").click();
-  await expect(page.getByTestId("toasts")).toContainText("Share link copied.");
+  await expectToast(page, "Share link copied.");
   const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
   expect(shareUrl).toMatch(/^http:\/\/localhost:4173\/\?piece=[A-Za-z0-9_-]+$/);
   const token = new URL(shareUrl).searchParams.get("piece") ?? "";
@@ -141,7 +143,7 @@ test("validates pasted JSON, imports files and round-trips a share link", async 
   // Opening the shared link restores the piece as shared and cleans the URL.
   await page.goto(shareUrl, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("primary-action")).toBeVisible({ timeout: 30000 });
-  await expect(page.getByTestId("toasts")).toContainText("Shared piece restored: Cobalt Narrow-necked vase No. 7.");
+  await expectToast(page, "Shared piece restored: Cobalt Narrow-necked vase No. 7.");
   await expect.poll(() => page.url()).not.toContain("piece=");
   await expect(page.locator('[data-testid="open-gallery"] .badge')).toHaveText("4");
   const stored = await readStoredSpecimens(page);
@@ -156,8 +158,8 @@ test("validates pasted JSON, imports files and round-trips a share link", async 
 test("invalid share links warn, and help clears the saved gallery", async ({ page }) => {
   const errors = trackErrors(page);
   await seedArchive(page, [buildSpecimen(1), buildSpecimen(2, "bulbous", "seagreen")]);
-  await gotoApp(page, "/?quality=high&piece=not-a-real-token");
-  await expect(page.getByTestId("toasts")).toContainText("shared piece link was invalid");
+  await gotoApp(page, `${QUALITY_QUERY}&piece=not-a-real-token`);
+  await expectToast(page, "shared piece link was invalid");
   await expect(page.locator('[data-testid="open-gallery"] .badge')).toHaveText("2");
 
   // Help dialog opens with H and lists the guide, shortcuts and settings.
@@ -166,14 +168,15 @@ test("invalid share links warn, and help clears the saved gallery", async ({ pag
   await expect(page.getByTestId("help-modal")).toContainText("How the night shift works");
   await expect(page.getByTestId("help-modal")).toContainText("Keyboard shortcuts");
   await expect(page.getByTestId("help-modal")).toContainText("Local gallery (2)");
-  await expect(page.getByTestId("quality-high")).toHaveAttribute("aria-pressed", "true");
+  const startTier = QUALITY_QUERY === "?quality=low" ? "low" : "high";
+  await expect(page.getByTestId(`quality-${startTier}`)).toHaveAttribute("aria-pressed", "true");
 
   // Close with Escape, then clear the archive from help.
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("help-modal")).toHaveCount(0);
   await page.getByTestId("open-help").click();
   await page.getByTestId("clear-gallery").click();
-  await expect(page.getByTestId("toasts")).toContainText("Local specimen gallery cleared.");
+  await expectToast(page, "Local specimen gallery cleared.");
   await expect(page.getByTestId("help-modal")).toContainText("Local gallery (0)");
   await expect(page.getByTestId("clear-gallery")).toBeDisabled();
   await page.getByTestId("help-close").click();

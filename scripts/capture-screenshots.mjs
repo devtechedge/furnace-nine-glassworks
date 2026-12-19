@@ -241,7 +241,7 @@ async function clickTestId(page, testid, settle = 500) {
 {
   const { context, page } = await makePage({
     viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
   });

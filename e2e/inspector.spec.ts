@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  expectToast,
+  QUALITY_QUERY,
   STORAGE_KEY,
   buildSpecimen,
   gotoApp,
@@ -34,7 +36,7 @@ async function clickWorld(page: Page, pose: Pose, point: readonly [number, numbe
 
 test("3D inspection panels open from the workshop and drive the furnace, glory hole and tool wall", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.waitForTimeout(700);
 
   // Click the brick front of Furnace Nine.
@@ -52,7 +54,7 @@ test("3D inspection panels open from the workshop and drive the furnace, glory h
   await expect(inspector).toHaveCount(0);
   await expect(page.getByTestId("stage-count")).toHaveText("02 / 08");
   await expect(page.getByTestId("camera-bench")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("toasts")).toContainText("Gather collected at 1180");
+  await expectToast(page, "Gather collected at 1180");
   await expect.poll(async () => Number((await page.getByTestId("temp-value").textContent())?.match(/\d+/)?.[0] ?? 0)).toBeGreaterThan(1100);
 
   // Back to the overview: inspect the glory hole, then close with Escape.
@@ -85,7 +87,7 @@ test("3D inspection panels open from the workshop and drive the furnace, glory h
 
 test("vessel and lehr inspection cards show live stats and control annealing", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.getByTestId("mode-free").click();
   // With the marver selected, clicking the vessel inspects it instead of shaping it.
   await page.keyboard.press("Digit5");
@@ -159,7 +161,7 @@ test("vessel and lehr inspection cards show live stats and control annealing", a
 test("shelf inspection opens the gallery and focused shelf pieces stay clickable", async ({ page }) => {
   const errors = trackErrors(page);
   await seedArchive(page, [buildSpecimen(1), buildSpecimen(2, "bulbous", "cobalt")]);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.getByTestId("camera-gallery").click();
   await page.waitForTimeout(2500);
 

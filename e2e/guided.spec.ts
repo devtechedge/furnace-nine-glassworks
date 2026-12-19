@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  QUALITY_QUERY,
   STORAGE_KEY,
   expectLiveCanvas,
   expectNoHorizontalOverflow,
@@ -18,7 +19,7 @@ import {
  */
 test("completes the guided shift from gather to reveal and archives the specimen", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await expectLiveCanvas(page);
   await expectNoHorizontalOverflow(page);
 
@@ -132,7 +133,7 @@ test("completes the guided shift from gather to reveal and archives the specimen
 
 test("guided centre warns on slow rotation and clears once spin is raised", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.keyboard.press("Space");
   await waitForStage(page, "centre", 15000);
 
@@ -152,7 +153,7 @@ test("guided centre warns on slow rotation and clears once spin is raised", asyn
 });
 
 test("archived specimen is read back from localStorage after a reload", async ({ page }) => {
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.evaluate((key) => {
     localStorage.setItem(
       key,

@@ -1,7 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// On Windows the local browser runs on the real ANGLE / D3D11 GPU path. Linux
-// CI runners have no GPU, so they use the bundled SwiftShader rasteriser.
+/**
+ * On Windows the local browser runs on the real ANGLE / D3D11 GPU path. Linux
+ * CI runners have no GPU, so they use the bundled SwiftShader rasteriser. Set
+ * PW_SOFTWARE=1 to reproduce that software path locally.
+ */
+const software = process.platform !== "win32" || process.env.PW_SOFTWARE === "1";
 const softwareGL = [
   "--use-gl=angle",
   "--use-angle=swiftshader",
@@ -16,11 +20,13 @@ const hardwareGL = [
   "--enable-webgl",
   "--enable-gpu-rasterization",
 ];
-const launchArgs = process.platform === "win32" ? hardwareGL : softwareGL;
+const launchArgs = software ? softwareGL : hardwareGL;
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 180000,
+  // Software rasteriser runs include shader compile and trace overhead on the
+  // same CPU that renders every frame, so they get a longer per-test budget.
+  timeout: software ? 300000 : 180000,
   expect: { timeout: 20000 },
   workers: 1,
   fullyParallel: false,

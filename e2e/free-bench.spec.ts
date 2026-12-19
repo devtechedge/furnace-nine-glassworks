@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
+  expectToast,
+  QUALITY_QUERY,
   SETTINGS_KEY,
   expectLiveCanvas,
   expectNoHorizontalOverflow,
@@ -11,7 +13,7 @@ import {
 
 test("free bench gathers, blows, reheats, transfers and anneals a piece", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await expectLiveCanvas(page);
 
   // Switch to free exploration.
@@ -19,12 +21,12 @@ test("free bench gathers, blows, reheats, transfers and anneals a piece", async 
   await expect(page.getByTestId("mode-free")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("stage-card")).toContainText("Free bench");
   await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Gather glass");
-  await expect(page.getByTestId("toasts")).toContainText("Free exploration on");
+  await expectToast(page, "Free exploration on");
 
   // Blueprint, colour and sliders feed straight into the controls.
   await page.getByTestId("form-vase").click();
   await expect(page.getByTestId("form-vase")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("toasts")).toContainText("Narrow-necked vase");
+  await expectToast(page, "Narrow-necked vase");
   await page.getByTestId("colour-cobalt").click();
   await expect(page.getByTestId("colour-cobalt")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("pressure-slider").fill("0.8");
@@ -97,7 +99,7 @@ test("free bench gathers, blows, reheats, transfers and anneals a piece", async 
 
 test("free bench tools, reset, persisted mode and settings survive a reload", async ({ page }) => {
   const errors = trackErrors(page);
-  await gotoApp(page, "/?quality=high");
+  await gotoApp(page, QUALITY_QUERY);
   await page.getByTestId("mode-free").click();
 
   // Number keys 1 to 5 pick the five shaping tools.
@@ -114,7 +116,7 @@ test("free bench tools, reset, persisted mode and settings survive a reload", as
   await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Gathering...");
   await page.getByTestId("reset-piece").click();
   await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Gather glass", { timeout: 10000 });
-  await expect(page.getByTestId("toasts")).toContainText("Fresh pipe ready");
+  await expectToast(page, "Fresh pipe ready");
   await expect(page.getByTestId("free-reheat")).toBeDisabled();
   await expect(page.getByTestId("free-transfer")).toBeDisabled();
 

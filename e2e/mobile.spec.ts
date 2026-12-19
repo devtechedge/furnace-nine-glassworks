@@ -150,24 +150,23 @@ test("phone runs a guided piece from gather to reveal using touch controls", asy
   await expect(page.locator(".stage-pill")).toContainText("04 / 08");
   await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Apply wood block");
 
-  // 4. Shape: three strokes across two tools, picked in the Tools sheet.
+  // 4. Shape: keep the Tools sheet open and tap the pinned primary action after
+  // each pick, so three passes across two tools reach the reheat stage.
   await openSheetTab(page, "tools");
   await page.getByTestId("tool-block").tap();
-  await closeSheet(page);
   await tapPrimary(page);
-  await page.waitForTimeout(600);
-  await openSheetTab(page, "tools");
+  await page.waitForTimeout(500);
   await page.getByTestId("tool-jacks").tap();
-  await closeSheet(page);
+  await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Apply jacks");
   await tapPrimary(page);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(500);
   await expect(page.getByTestId("primary-action")).toHaveAttribute("data-stage", "shape");
-  await openSheetTab(page, "tools");
   await page.getByTestId("tool-block").tap();
-  await closeSheet(page);
+  await expect(page.getByTestId("primary-action")).toHaveAttribute("aria-label", "Apply wood block");
   await tapPrimary(page);
-  await waitForStage(page, "reheat", 10000);
+  await waitForStage(page, "reheat", 15000);
   await expect(page.locator(".stage-pill")).toContainText("05 / 08");
+  await closeSheet(page);
 
   // 5. Reheat: one tap sends the pipe to the glory hole.
   await tapPrimary(page);

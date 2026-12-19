@@ -12,7 +12,7 @@ shipping production build by `npm run screenshots`.
 | --- | --- | --- |
 | Desktop `1440x900` | `desktop-1440x900-01-overview.png` through `07-reveal.png` | Guided overview, furnace interior, shaping bench mid-blow, annealing kiln, finished gallery shelf, gallery drawer and an anneal reveal. Seeded archive holds five pieces across all four forms and all three colours. |
 | Desktop `1280x720` | `desktop-1280x720-01-overview.png`, `02-bench.png`, `03-gallery.png` | A second laptop viewport confirming panel fit, dock width and shelf framing. |
-| Phone `390x844` | `mobile-390x844-01-overview.png` through `06-gallery-drawer.png` | Portrait overview, bench after gather, expanded Stage sheet, Readings tab, gallery camera and gallery sheet. Device pixel ratio 2 with touch enabled. |
+| Phone `390x844` | `mobile-390x844-01-overview.png` through `06-gallery-drawer.png` | Portrait overview, bench after gather, expanded Stage sheet, Readings tab, gallery camera and gallery sheet. Captured at exactly `390x844` pixels with touch enabled. |
 | Social card | `social-preview.png` | `1280x640` HUD-free hero at 574 KB, under GitHub's 1 MB limit. |
 
 The capture script fails with a non-zero exit code if any page error or console
@@ -140,6 +140,20 @@ crushed blacks or clipped highlights.
 - The WebGL gate, error boundary, context-lost overlay, quality watchdog and
   reduced-motion path were exercised through unit tests and manual browser
   checks.
+- **Software rasteriser parity:** Linux CI has no GPU, so `playwright.config.ts`
+  launches Chromium through SwiftShader there and the desktop specs pin
+  `?quality=low`, the tier the app probe selects for software renderers. Local
+  Windows GPU runs pin `?quality=high`; `PW_SOFTWARE=1` reproduces the CI path
+  on a desktop GPU machine. Under that slow path the glass originally cooled
+  past the stiff floor while the phone flow was still picking its third tool,
+  so ambient cooling was relaxed to `k = 0.012 /s` (a gather stays workable for
+  roughly `40 s`), the frame driver catches up to `2 s` of simulation in `50 ms`
+  slices, the camera rig smooths poses on the same capped frame time so world
+  clicks land after slow frames, the phone shaping
+  step keeps the Tools sheet open while tapping the pinned action, and the
+  suite records rendered toast text so a brief notice still counts when the main
+  thread is starved. Both projects pass on the software path as well as on
+  hardware.
 
 ## Reproduce
 

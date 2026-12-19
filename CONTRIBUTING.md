@@ -24,6 +24,11 @@ npx playwright install chromium
 npm run test:e2e   # desktop 15 tests plus phone 3 tests
 ```
 
+Linux CI runners have no GPU and render through SwiftShader, so the desktop
+specs pin `?quality=low` there, the tier the app's renderer probe selects for
+software rasterisers. Local Windows GPU runs pin `?quality=high`. Set
+`PW_SOFTWARE=1` before `npm run test:e2e` to check the software path locally.
+
 ## Project conventions
 
 - **Pure simulation first.** Temperature, workability, shaping, annealing,
