@@ -26,7 +26,9 @@ export type IconName =
   | "spark"
   | "info"
   | "shelf"
-  | "gauge";
+  | "gauge"
+  | "sun"
+  | "moon";
 
 const PATHS: Record<IconName, ReactNode> = {
   flame: (
@@ -168,6 +170,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="12" cy="14.4" r="1.2" />
     </>
   ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6" />
+    </>
+  ),
+  moon: <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" />,
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {

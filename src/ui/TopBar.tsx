@@ -1,6 +1,7 @@
 import { audio } from "../audio/audio";
 import { useHotshop } from "../state/store";
 import { BrandMark, Icon } from "./icons";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** Utility button used across the top bar and panels. */
 export function IconButton({
@@ -132,6 +133,7 @@ export function TopBar() {
           testId="open-help"
           onClick={() => setHelpOpen(!helpOpen)}
         />
+        <ThemeToggle />
       </div>
     </header>
   );

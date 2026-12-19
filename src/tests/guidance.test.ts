@@ -291,16 +291,16 @@ describe("free bench guidance", () => {
 
 describe("display helpers", () => {
   it("maps temperatures and workability onto bounded tones", () => {
-    expect(tempCss(0)).toBe("#6d7686");
-    expect(tempCss(500)).toBe("#c2452a");
-    expect(tempCss(800)).toBe("#e8632a");
-    expect(tempCss(1100)).toBe("#ffc35a");
+    expect(tempCss(0)).toBe("var(--temp-cold)");
+    expect(tempCss(500)).toBe("var(--temp-warm)");
+    expect(tempCss(800)).toBe("var(--temp-hot)");
+    expect(tempCss(1100)).toBe("var(--temp-bright)");
     expect(formatTemp(1180.4)).toBe("1180 °C");
-    expect(workabilityTone(0.9)).toBe("#ffca63");
-    expect(workabilityTone(0.7)).toBe("#ff9a44");
-    expect(workabilityTone(0.4)).toBe("#e4673a");
-    expect(workabilityTone(0.2)).toBe("#b44a3a");
-    expect(workabilityTone(0)).toBe("#7c6a66");
+    expect(workabilityTone(0.9)).toBe("var(--tone-hot)");
+    expect(workabilityTone(0.7)).toBe("var(--tone-warm)");
+    expect(workabilityTone(0.4)).toBe("var(--tone-mid)");
+    expect(workabilityTone(0.2)).toBe("var(--tone-low)");
+    expect(workabilityTone(0)).toBe("var(--tone-cold)");
   });
 
   it("formats annealing times and dates safely", () => {

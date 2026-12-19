@@ -129,12 +129,12 @@ export interface Guidance {
 
 /** Convert a temperature in Celsius to a rough blackbody glow colour for UI dots. */
 export function tempCss(temp: number): string {
-  if (temp < 120) return "#6d7686";
-  if (temp < 360) return "#8a3a32";
-  if (temp < 600) return "#c2452a";
-  if (temp < 820) return "#e8632a";
-  if (temp < 1000) return "#ff8a2e";
-  return "#ffc35a";
+  if (temp < 120) return "var(--temp-cold)";
+  if (temp < 360) return "var(--temp-cool)";
+  if (temp < 600) return "var(--temp-warm)";
+  if (temp < 820) return "var(--temp-hot)";
+  if (temp < 1000) return "var(--temp-glow)";
+  return "var(--temp-bright)";
 }
 
 export function formatTemp(temp: number): string {
@@ -394,11 +394,11 @@ export function getGuidance(hud: EngineSnapshot, selectedTool: ToolId): Guidance
 }
 
 export function workabilityTone(w: number): string {
-  if (w >= 0.82) return "#ffca63";
-  if (w >= 0.6) return "#ff9a44";
-  if (w >= 0.36) return "#e4673a";
-  if (w >= 0.14) return "#b44a3a";
-  return "#7c6a66";
+  if (w >= 0.82) return "var(--tone-hot)";
+  if (w >= 0.6) return "var(--tone-warm)";
+  if (w >= 0.36) return "var(--tone-mid)";
+  if (w >= 0.14) return "var(--tone-low)";
+  return "var(--tone-cold)";
 }
 
 export function workabilityText(w: number): string {
