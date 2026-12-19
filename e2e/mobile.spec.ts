@@ -262,3 +262,124 @@ test("phone gallery, help and shelf focus work inside the small viewport", async
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
   expect(errors, errors.join("\n")).toEqual([]);
 });
+
+test("phone keeps the theme switch reachable, persists light mode and fits the top bar", async ({ page }) => {
+  const errors = trackErrors(page);
+  await gotoApp(page, "/?quality=low");
+  await expectNoHorizontalOverflow(page);
+
+  const layout = await page.evaluate(() => {
+    const rect = (selector: string) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, width: r.width, height: r.height };
+    };
+    const brand = rect(".brand");
+    const title = rect(".brand-title");
+    const mode = rect(".mode-switch");
+    const actions = rect(".topbar-actions");
+    const toggle = document.querySelector('[data-testid="theme-toggle"]');
+    return {
+      brand,
+      title,
+      mode,
+      actions,
+      toggleIsLast: !!toggle && !!actions && document.querySelector(".topbar-actions")!.lastElementChild === toggle,
+      toggleRect: rect('[data-testid="theme-toggle"]'),
+      titleDisplay: getComputedStyle(document.querySelector(".brand-title")!).display,
+      viewport: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    };
+  });
+  expect(layout.toggleIsLast).toBe(true);
+  expect(layout.brand).not.toBeNull();
+  expect(layout.mode).not.toBeNull();
+  expect(layout.actions).not.toBeNull();
+  expect(layout.brand!.right).toBeLessThanOrEqual(layout.mode!.left);
+  expect(layout.mode!.right).toBeLessThanOrEqual(layout.actions!.left);
+  expect(layout.actions!.right).toBeLessThanOrEqual(layout.viewport);
+  expect(layout.title).not.toBeNull();
+  expect(layout.title!.right).toBeLessThanOrEqual(layout.mode!.left);
+  expect(layout.scrollWidth).toBe(layout.viewport);
+  expect(layout.toggleRect!.width).toBeGreaterThanOrEqual(36);
+  expect(layout.toggleRect!.height).toBeGreaterThanOrEqual(36);
+
+  // Narrower phones drop the wordmark instead of clipping the rightmost switch.
+  for (const width of [385, 375, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const narrow = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, width: r.width };
+      };
+      return {
+        viewport: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        brand: rect(".brand"),
+        mode: rect(".mode-switch"),
+        actions: rect(".topbar-actions"),
+        toggle: rect('[data-testid="theme-toggle"]'),
+      };
+    });
+    expect(narrow.viewport).toBe(width);
+    expect(narrow.scrollWidth, `no overflow at ${width}px`).toBe(width);
+    expect(narrow.brand).not.toBeNull();
+    expect(narrow.mode).not.toBeNull();
+    expect(narrow.actions).not.toBeNull();
+    expect(narrow.brand!.right, `brand/mode gap at ${width}px`).toBeLessThanOrEqual(narrow.mode!.left);
+    expect(narrow.mode!.right, `mode/actions gap at ${width}px`).toBeLessThanOrEqual(narrow.actions!.left);
+    expect(narrow.toggle!.left, `toggle starts inside ${width}px`).toBeGreaterThanOrEqual(0);
+    expect(narrow.toggle!.right, `toggle ends inside ${width}px`).toBeLessThanOrEqual(width);
+    expect(narrow.toggle!.width).toBeGreaterThanOrEqual(36);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Touch layouts keep native scrollbars instead of the hover-reveal variant.
+  await page.getByTestId("sheet-toggle").tap();
+  await expect(page.getByTestId("sheet-toggle")).toHaveAttribute("aria-expanded", "true");
+  const touchScrollbar = await page.locator(".sheet-body").evaluate((el) => getComputedStyle(el).scrollbarColor);
+  expect(touchScrollbar).toBe("auto");
+  await page.getByTestId("sheet-toggle").tap();
+  await expect(page.getByTestId("sheet-toggle")).toHaveAttribute("aria-expanded", "false");
+
+  const toggle = page.getByTestId("theme-toggle");
+  expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme"))).toBe("dark");
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to light mode");
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to dark mode");
+  expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme"))).toBe("light");
+  expect(await page.evaluate(() => localStorage.getItem("furnace-nine:theme:v1"))).toBe("light");
+  // Poll so slow software-rendered frames cannot leave the 0.3s fade mid-flight.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const sun = document.querySelector(".theme-icon-sun");
+          const moon = document.querySelector(".theme-icon-moon");
+          if (!sun || !moon) return null;
+          return {
+            sun: getComputedStyle(sun).opacity,
+            moon: getComputedStyle(moon).opacity,
+            meta: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+          };
+        }),
+      { timeout: 30000, message: "phone icon cross-fade should settle on the moon" },
+    )
+    .toEqual({ sun: "0", moon: "1", meta: "#dfe5ec" });
+  await expectNoHorizontalOverflow(page);
+
+  // Reload: the blocking boot script restores light before the app mounts.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const bootstrapped = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute("data-theme"),
+    meta: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+  }));
+  expect(bootstrapped).toEqual({ theme: "light", meta: "#dfe5ec" });
+  await expect(page.getByTestId("primary-action")).toBeVisible({ timeout: 30000 });
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to dark mode");
+  await expectNoHorizontalOverflow(page);
+  expect(errors, errors.join("\n")).toEqual([]);
+});
